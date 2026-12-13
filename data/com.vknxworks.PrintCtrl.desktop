@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=PrintCtrl
+GenericName=3D printer companion
+Comment=Your Bambu Lab printers through Bambuddy, and your Spoolman spools
+Exec=printctrl %F
+Icon=com.vknxworks.PrintCtrl
+Terminal=false
+Categories=Utility;Network;GTK;
+Keywords=Bambu;Bambuddy;Spoolman;3D;printer;filament;spool;AMS;
+MimeType=model/3mf;application/vnd.ms-package.3dmanufacturing-3dmodel+xml;model/stl;model/x.stl-binary;model/x.stl-ascii;text/x-gcode;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

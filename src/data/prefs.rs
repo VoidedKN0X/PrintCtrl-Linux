@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The app's settings (AppSettings.kt): a JSON file in ~/.config/printctrl. Nothing secret: logins
+//! live in servers.rs, the lock's keys in lock.rs.
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+/// Things worth a notification (PrintEvent), each with its own switch.
+pub const EVENTS: [&str; 7] = ["FINISHED", "FAILED", "PAUSED", "HMS", "RUNOUT", "AMS", "AI"];
+/// Notification modes (NotifyMode).
+pub const MODE_OFF: &str = "OFF";
+pub const MODE_POLL: &str = "POLL";
+pub const MODE_PUSH: &str = "PUSH";
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Prefs {
+    /// "SYSTEM", "LIGHT", "DARK" or "BLACK".
+    pub theme: String,
+    /// The phone's accent colour instead of PrintCtrl's teal (Android: colour from wallpaper).
+    pub dynamic_color: bool,
+    /// Solid panels instead of glass.
+    pub reduce_transparency: bool,
+    /// Frames per second asked of Bambuddy's camera stream.
+    pub camera_fps: u32,
+    /// Keep the screen on while the full-screen camera is open.
+    pub keep_screen_on_camera: bool,
+    /// "OFF", "POLL" (every 15 minutes) or "PUSH" (ntfy, with an hourly check).
+    pub notify_mode: String,
+    /// Ongoing notification with progress while a print runs.
+    pub progress_notification: bool,
+    /// PrintEvent names that are on.
+    pub events: BTreeSet<String>,
+    /// Grams; spools with less left get a warning.
+    pub low_stock_grams: u32,
+    pub low_stock_alerts: bool,
+    pub first_layer_check: bool,
+    pub drying_done: bool,
+    /// ISO code to show costs in; empty means Bambuddy's.
+    pub currency: String,
+    /// App lock: "IMMEDIATELY", "MINUTE_1", "MINUTES_5", "MINUTES_15", "HOUR_1" or "RESTART".
+    pub lock_timeout: String,
+    /// "Hide in screenshots". Kept for the settings file; Phosh can't hide windows.
+    pub hide_screenshots: bool,
+    /// "Hide in recent apps". Kept for the settings file; Phosh can't hide windows.
+    pub hide_recents: bool,
+    /// Your ntfy server, e.g. https://ntfy.example.com (Android: the ntfy app's default server).
+    pub push_server: String,
+    /// The topic PrintCtrl listens on ("up" + random letters, as ntfy's UnifiedPush topics).
+    pub push_topic: String,
+    /// Spools tab: sort ("MATERIAL", "LEAST", "MOST", "RECENT", "NEWEST").
+    pub spool_sort: String,
+}
+
+impl Default for Prefs {
+    fn default() -> Self {
+        Self {
+            theme: "SYSTEM".into(),
+            dynamic_color: false,
+            reduce_transparency: false,
+            camera_fps: 5,
+            keep_screen_on_camera: true,
+            notify_mode: MODE_OFF.into(),
+            progress_notification: true,
+            events: EVENTS.iter().map(|s| s.to_string()).collect(),
+            low_stock_grams: 150,
+            low_stock_alerts: true,
+            first_layer_check: true,
+            drying_done: true,
+            currency: String::new(),
+            lock_timeout: "IMMEDIATELY".into(),
+            hide_screenshots: false,
+            hide_recents: false,
+            push_server: String::new(),
+            push_topic: String::new(),
+            spool_sort: "MATERIAL".into(),
+        }
+    }
+}
+
+impl Prefs {
+    /// Seconds away before the app lock asks again; None = only after a restart.
+    pub fn lock_timeout_secs(&self) -> Option<i64> {
+        match self.lock_timeout.as_str() {
+            "MINUTE_1" => Some(60),
+            "MINUTES_5" => Some(300),
+            "MINUTES_15" => Some(900),
+            "HOUR_1" => Some(3600),
+            "RESTART" => None,
+            _ => Some(0),
+        }
+    }
+    /// The push address Bambuddy posts to: <server>/<topic>?up=1 (as ntfy hands out for UnifiedPush).
+    pub fn push_endpoint(&self) -> Option<String> {
+        if self.push_server.is_empty() || self.push_topic.is_empty() {
+            return None;
+        }
+        Some(format!("{}/{}?up=1", self.push_server.trim_end_matches('/'), self.push_topic))
+    }
+    pub fn event_on(&self, e: &str) -> bool {
+        self.events.contains(e)
+    }
+    pub fn notify_on(&self) -> bool {
+        self.notify_mode != MODE_OFF
+    }
+    /// Something talks to the servers while PrintCtrl is in the background: notifications or the
+    /// progress notification (AppSettings.backgroundUse).
+    pub fn background_use(&self) -> bool {
+        self.notify_on() || self.progress_notification
+    }
+    /// The theme name theme.rs understands.
+    pub fn theme_key(&self) -> &'static str {
+        match self.theme.as_str() {
+            "LIGHT" => "light",
+            "DARK" => "dark",
+            "BLACK" => "black",
+            _ => "system",
+        }
+    }
+    fn clamp(mut self) -> Self {
+        self.camera_fps = self.camera_fps.clamp(1, 30);
+        self.low_stock_grams = self.low_stock_grams.min(5000);
+        if ![MODE_OFF, MODE_POLL, MODE_PUSH].contains(&self.notify_mode.as_str()) {
+            self.notify_mode = MODE_OFF.into();
+        }
+        self
+    }
+}
+
+pub fn dir() -> PathBuf {
+    gtk::glib::user_config_dir().join("printctrl")
+}
+
+/// What the notification checks remember, cached pictures (Android's noBackupFilesDir).
+pub fn data_dir() -> PathBuf {
+    gtk::glib::user_data_dir().join("printctrl")
+}
+
+/// Pictures and timelapses fetched for showing (Android's cacheDir).
+pub fn cache_dir() -> PathBuf {
+    gtk::glib::user_cache_dir().join("printctrl")
+}
+
+fn path() -> PathBuf {
+    dir().join("settings.json")
+}
+
+thread_local! {
+    static CACHE: RefCell<Option<Prefs>> = const { RefCell::new(None) };
+    static WATCHERS: RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, std::rc::Rc<dyn Fn(&Prefs)>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The settings (cached per thread; any thread may call it).
+pub fn load() -> Prefs {
+    if let Some(p) = CACHE.try_with(|c| c.borrow().clone()).ok().flatten() {
+        return p;
+    }
+    let p = read();
+    let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
+    p
+}
+
+/// Reads the file again (the background process and the window share it).
+pub fn reload() -> Prefs {
+    let _ = CACHE.try_with(|c| c.replace(None));
+    load()
+}
+
+/// Reads the file directly, without any cache (Tokio threads).
+pub fn read() -> Prefs {
+    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice::<Prefs>(&b).ok()).unwrap_or_default().clamp()
+}
+
+pub fn save(p: &Prefs) {
+    let path = path();
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    if let Ok(j) = serde_json::to_vec_pretty(p) {
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, j).is_ok() {
+            let _ = std::fs::rename(&tmp, &path);
+        }
+    }
+    let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
+    let list: Vec<_> = WATCHERS
+        .try_with(|w| {
+            let mut w = w.borrow_mut();
+            w.retain(|(r, _)| r.upgrade().is_some());
+            w.iter().map(|(_, f)| f.clone()).collect()
+        })
+        .unwrap_or_default();
+    for f in list {
+        f(p);
+    }
+}
+
+/// Changes the settings with `f` and saves them.
+pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
+    let mut p = load();
+    f(&mut p);
+    let p = p.clamp();
+    save(&p);
+    p
+}
+

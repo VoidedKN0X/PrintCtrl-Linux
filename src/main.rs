@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! PrintCtrl for Linux phones: your Bambu Lab printers through Bambuddy, and your Spoolman spools,
+//! on GTK4/libadwaita.
+
+mod api;
+mod app;
+mod data;
+mod fmt;
+mod i18n;
+mod live;
+mod notify;
+mod rt;
+mod theme;
+mod ui;
+
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use adw::prelude::*;
+use gtk::gio;
+
+/// Started at login with --background: check and notify without opening the window.
+static BACKGROUND: AtomicBool = AtomicBool::new(false);
+
+pub const APP_ID: &str = "com.vknxworks.PrintCtrl";
+
+/// Debug output with PRINTCTRL_DEBUG set (never anything secret).
+pub fn debug(msg: &str) {
+    if std::env::var_os("PRINTCTRL_DEBUG").is_some() {
+        eprintln!("printctrl: {msg}");
+    }
+}
+
+fn main() -> gtk::glib::ExitCode {
+    let _ = rt::rt();
+    gio::resources_register_include!("printctrl.gresource").expect("bundled resources");
+    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_OPEN | gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    app.connect_startup(|app| {
+        let p = data::prefs::load();
+        theme::init("/com/vknxworks/PrintCtrl", p.theme_key());
+        theme::set_options(p.dynamic_color, p.reduce_transparency);
+        let quit = gio::SimpleAction::new("quit", None);
+        let a = app.clone();
+        quit.connect_activate(move |_, _| a.quit());
+        app.add_action(&quit);
+        // A tapped notification: "printer/<id>", "stop/<id>", "spool/<id>", "spools", …
+        let open = gio::SimpleAction::new("open", Some(gtk::glib::VariantTy::STRING));
+        let a = app.clone();
+        open.connect_activate(move |_, v| {
+            if let Some(target) = v.and_then(|v| v.str().map(str::to_owned)) {
+                activate(&a, true);
+                if let Some(w) = ui::window::Window::current() {
+                    ui::open_target(&w, &target);
+                }
+            }
+        });
+        app.add_action(&open);
+        // Pause and resume from the progress notification, without opening the window.
+        for (name, pause) in [("pause", true), ("resume", false)] {
+            let act = gio::SimpleAction::new(name, Some(gtk::glib::VariantTy::INT64));
+            act.connect_activate(move |_, v| {
+                if let Some(id) = v.and_then(|v| v.get::<i64>()) {
+                    notify::control(id, pause);
+                }
+            });
+            app.add_action(&act);
+        }
+        app::start(app);
+    });
+    app.connect_command_line(|app, cl| {
+        let args: Vec<String> = cl.arguments().iter().map(|a| a.to_string_lossy().to_string()).collect();
+        let background = args.iter().any(|a| a == "--background");
+        activate(app, !background && !BACKGROUND.swap(false, Ordering::SeqCst));
+        let mut files = vec![];
+        let mut i = 1;
+        while i < args.len() {
+            let a = &args[i];
+            if a == "--open" {
+                if let Some(t) = args.get(i + 1) {
+                    activate(app, true);
+                    if let Some(w) = ui::window::Window::current() {
+                        ui::open_target(&w, t);
+                    }
+                }
+                i += 2;
+                continue;
+            }
+            if !a.starts_with("--") {
+                files.push(cl.create_file_for_arg(a));
+            }
+            i += 1;
+        }
+        if !files.is_empty() {
+            app.open(&files, "");
+        }
+        0.into()
+    });
+    app.connect_activate(|app| activate(app, !BACKGROUND.swap(false, Ordering::SeqCst)));
+    // A 3MF, G-code or STL opened with PrintCtrl (Android: shared to PrintCtrl): uploaded only after
+    // you confirm.
+    app.connect_open(|app, files, _| {
+        activate(app, true);
+        let Some(w) = ui::window::Window::current() else { return };
+        for f in files {
+            if let Some(p) = f.path() {
+                ui::open_target(&w, &format!("open-file:{}", p.display()));
+            }
+        }
+    });
+    let mut args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|a| a == "--background") {
+        args.remove(i);
+        BACKGROUND.store(true, Ordering::SeqCst);
+    }
+    app.run_with_args(&args)
+}
+
+fn activate(app: &adw::Application, show: bool) {
+    if let Some(w) = ui::window::Window::current() {
+        if show {
+            w.present();
+        }
+        return;
+    }
+    let win = ui::window::Window::new(app);
+    win.start();
+    if show {
+        win.present();
+    } else {
+        // Started for notifications only: no window on screen, so the app lock counts as away.
+        ui::lock::on_background();
+    }
+}

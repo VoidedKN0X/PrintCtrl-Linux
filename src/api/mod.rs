@@ -1,0 +1,537 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! HTTP clients for Bambuddy and Spoolman (Connections.kt, Http.kt). One client per server, on the
+//! address the user picked, carrying its credentials (Bambuddy's X-API-Key, a proxy login for
+//! Spoolman) and its pinned certificate. Credentials only go to that server: a redirect to another
+//! host or from HTTPS to HTTP is refused, and plain HTTP is only used for an http:// address the user
+//! chose. Answers are size-limited, so a broken or hostile server can't fill the phone's memory.
+
+pub mod bambuddy;
+pub mod camera;
+pub mod json;
+pub mod more;
+pub mod spoolman;
+pub mod tls;
+pub mod ws;
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use futures_util::StreamExt;
+use serde_json::Value;
+
+pub use json::{J, JD};
+
+use crate::data::servers::{self, Kind, Secrets, Server};
+use crate::i18n::{f, t};
+
+pub const USER_AGENT: &str = concat!("PrintCtrl/", env!("CARGO_PKG_VERSION"), " (Linux)");
+/// Most a JSON answer may be; real ones are far smaller.
+pub const MAX_JSON_BYTES: usize = 32 * 1024 * 1024;
+/// Most a picture may be.
+pub const MAX_IMAGE_BYTES: usize = 32 * 1024 * 1024;
+
+/// Everything that can go wrong talking to a server, sorted into what the user can act on.
+#[derive(Debug, Clone)]
+pub enum ApiError {
+    /// An error status; `detail` is the server's own message ({"detail"} or {"message"}).
+    Status(u16, Option<String>),
+    /// The address answered, but not like Bambuddy (false) or Spoolman (true).
+    NotThisServer(bool),
+    UntrustedCertificate,
+    PinMismatch,
+    UnknownHost,
+    Refused,
+    Timeout,
+    Tls(String),
+    Network,
+    TooLarge,
+    CleartextBlocked(String),
+    RedirectRefused(String),
+    /// PrintCtrl is locked and the API key is sealed.
+    Locked,
+    /// The server isn't set up.
+    NotConnected(Kind),
+    /// Text meant for people, shown as is.
+    Message(String),
+}
+
+impl std::fmt::Display for ApiError {
+    fn fmt(&self, fm: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        fm.write_str(&self.message())
+    }
+}
+impl std::error::Error for ApiError {}
+
+/// Camera and socket tokens never show up in a message on screen.
+fn redact(s: &str) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(i) = rest.to_lowercase().find("token=") {
+        out.push_str(&rest[..i + 6]);
+        out.push('…');
+        rest = &rest[i + 6..];
+        let end = rest.find(|c: char| c == '&' || c == '#' || c.is_whitespace()).unwrap_or(rest.len());
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+impl ApiError {
+    pub fn code(&self) -> Option<u16> {
+        match self {
+            ApiError::Status(c, _) => Some(*c),
+            _ => None,
+        }
+    }
+    /// A message the user can act on (friendlyMessage).
+    pub fn message(&self) -> String {
+        let m = match self {
+            ApiError::Status(401, _) => t("The server refused the API key. Check it on the You page (tap your profile picture) under Servers.").to_string(),
+            ApiError::Status(403, d) => f("Not allowed with this API key. {a0} Turn on the matching permission for the key in Bambuddy (Settings › API Keys).", &[("a0", &d.clone().unwrap_or_default())]),
+            ApiError::Status(404, _) => t("Not found on the server. It may have been removed, or the server is an older version.").to_string(),
+            ApiError::Status(410, _) => t("The server no longer supports this. Update PrintCtrl, or check the server version.").to_string(),
+            ApiError::Status(c, d) => f("The server answered with an error ({a0}). {a1}", &[("a0", c), ("a1", &d.clone().unwrap_or_default())]),
+            ApiError::NotThisServer(false) => t("Something answered at this address, but it isn't Bambuddy. Check the address and port.").to_string(),
+            ApiError::NotThisServer(true) => t("Something answered at this address, but it isn't Spoolman. Check the address and port.").to_string(),
+            ApiError::UntrustedCertificate => t("The server's certificate isn't trusted by this phone.").to_string(),
+            ApiError::PinMismatch => t("The server's certificate has changed since you trusted it. If you replaced it yourself, tap your profile picture, open the server under Servers and trust the new one.").to_string(),
+            ApiError::UnknownHost => t("Can't find the server. Check the address and that you're on the right network.").to_string(),
+            ApiError::Refused => t("Connection refused. Is the server running, and is the port right?").to_string(),
+            ApiError::Timeout => t("The server took too long to answer.").to_string(),
+            ApiError::Tls(m) => f("Secure connection failed: {a0}", &[("a0", m)]),
+            ApiError::Network => t("Network error").to_string(),
+            ApiError::TooLarge => t("The server sent an unexpectedly large answer, so PrintCtrl didn't read it.").to_string(),
+            ApiError::CleartextBlocked(h) => f("Blocked an unencrypted (HTTP) connection to {a0}.", &[("a0", h)]),
+            ApiError::RedirectRefused(h) => f("Refused to send this request on to another server ({a0}).", &[("a0", h)]),
+            ApiError::Locked => t("PrintCtrl is locked. Unlock it and try again.").to_string(),
+            ApiError::NotConnected(Kind::Bambuddy) => t("Bambuddy isn't connected.").to_string(),
+            ApiError::NotConnected(Kind::Spoolman) => t("Spoolman isn't connected.").to_string(),
+            ApiError::Message(m) => m.clone(),
+        };
+        redact(m.trim())
+    }
+    pub fn from_reqwest(e: &reqwest::Error) -> ApiError {
+        if let Some(t) = tls_problem(e) {
+            return t;
+        }
+        if e.is_timeout() {
+            return ApiError::Timeout;
+        }
+        let mut cur: Option<&(dyn std::error::Error + 'static)> = Some(e);
+        while let Some(c) = cur {
+            let text = c.to_string().to_lowercase();
+            if text.contains("redirect refused:") {
+                return ApiError::RedirectRefused(text.split("redirect refused:").nth(1).unwrap_or("").trim().to_string());
+            }
+            if text.contains("dns error") || text.contains("failed to lookup") || text.contains("name or service not known") || text.contains("no address associated") {
+                return ApiError::UnknownHost;
+            }
+            if text.contains("connection refused") {
+                return ApiError::Refused;
+            }
+            if text.contains("timed out") {
+                return ApiError::Timeout;
+            }
+            if let Some(io) = c.downcast_ref::<std::io::Error>() {
+                match io.kind() {
+                    std::io::ErrorKind::ConnectionRefused => return ApiError::Refused,
+                    std::io::ErrorKind::TimedOut => return ApiError::Timeout,
+                    _ => {}
+                }
+            }
+            cur = c.source();
+        }
+        ApiError::Network
+    }
+    /// The server answered a key permission problem.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(self, ApiError::Status(403, _))
+    }
+}
+
+/// A certificate problem somewhere in `e`'s causes.
+pub fn tls_problem(e: &(dyn std::error::Error + 'static)) -> Option<ApiError> {
+    let mut cur: Option<&(dyn std::error::Error + 'static)> = Some(e);
+    while let Some(c) = cur {
+        let text = c.to_string();
+        if text.contains(tls::PIN_MISMATCH) {
+            return Some(ApiError::PinMismatch);
+        }
+        if let Some(r) = c.downcast_ref::<rustls::Error>() {
+            return Some(match r {
+                rustls::Error::General(g) if g.contains(tls::PIN_MISMATCH) => ApiError::PinMismatch,
+                rustls::Error::InvalidCertificate(_) => ApiError::UntrustedCertificate,
+                other => ApiError::Tls(other.to_string()),
+            });
+        }
+        if text.contains("invalid peer certificate") || text.contains("UnknownIssuer") {
+            return Some(ApiError::UntrustedCertificate);
+        }
+        cur = c.source();
+    }
+    None
+}
+
+// ---------------------------------------------------------------- clients
+
+struct Inner {
+    kind: Kind,
+    base: url::Url,
+    http: reqwest::Client,
+    /// No read timeout: uploads, camera streams.
+    long: reqwest::Client,
+    secrets: Secrets,
+    username: String,
+    pin: Option<String>,
+    /// Cached camera and socket tokens (value, expires at ms).
+    tokens: Mutex<HashMap<&'static str, (String, i64)>>,
+    /// Inventory mode check (via Spoolman?), at ms.
+    inventory_mode: Mutex<Option<(bool, i64)>>,
+    currency: Mutex<Option<String>>,
+}
+
+/// The API of one server address.
+#[derive(Clone)]
+pub struct Api(Arc<Inner>);
+
+static CLIENTS: Mutex<Option<HashMap<Kind, (Server, Api)>>> = Mutex::new(None);
+
+/// Forgets every client (the app locked or unlocked, or servers or logins changed).
+pub fn forget_clients() {
+    if let Ok(mut c) = CLIENTS.lock() {
+        *c = None;
+    }
+}
+
+/// True while the app is locked and the API key is sealed: no client until the next unlock.
+pub fn blocked() -> bool {
+    crate::data::lock::enabled() && !crate::data::lock::is_open() && servers::any_sealed()
+}
+
+/// The client for the saved server of `kind` on the address in use, kept while it's unchanged.
+pub fn client(kind: Kind) -> Option<Api> {
+    let server = servers::read(kind)?;
+    if blocked() {
+        return None;
+    }
+    let mut guard = CLIENTS.lock().ok()?;
+    let map = guard.get_or_insert_with(HashMap::new);
+    if let Some((s, c)) = map.get(&kind) {
+        if *s == server {
+            return Some(c.clone());
+        }
+    }
+    let address = server.active_address()?.to_string();
+    let c = Api::new(kind, &address, servers::secrets(kind), &server.username, server.pin_for(&address));
+    map.insert(kind, (server, c.clone()));
+    Some(c)
+}
+
+/// The Bambuddy client, or an error to show.
+pub fn bambuddy() -> Result<Api, ApiError> {
+    client(Kind::Bambuddy).ok_or(if blocked() { ApiError::Locked } else { ApiError::NotConnected(Kind::Bambuddy) })
+}
+
+pub fn spoolman() -> Result<Api, ApiError> {
+    client(Kind::Spoolman).ok_or(if blocked() { ApiError::Locked } else { ApiError::NotConnected(Kind::Spoolman) })
+}
+
+fn origin_of(u: &url::Url) -> String {
+    format!("{}://{}:{}", u.scheme(), u.host_str().unwrap_or(""), u.port_or_known_default().unwrap_or(0))
+}
+
+pub fn http_client(pin: Option<String>, read_timeout: Option<u64>) -> reqwest::Client {
+    let policy = reqwest::redirect::Policy::custom(|attempt| {
+        // Credentials never follow a redirect to another server, nor from HTTPS to HTTP.
+        let first = attempt.previous().first().cloned();
+        if attempt.previous().len() > 5 {
+            return attempt.error("too many redirects");
+        }
+        match first {
+            Some(f) if origin_of(&f) == origin_of(attempt.url()) => attempt.follow(),
+            _ => {
+                let host = attempt.url().host_str().unwrap_or("").to_string();
+                attempt.error(format!("redirect refused: {host}"))
+            }
+        }
+    });
+    let mut b = reqwest::Client::builder()
+        .use_preconfigured_tls(tls::client_config(pin))
+        .user_agent(USER_AGENT)
+        .connect_timeout(Duration::from_secs(15))
+        .redirect(policy);
+    if let Some(t) = read_timeout {
+        b = b.read_timeout(Duration::from_secs(t));
+    }
+    b.build().expect("http client")
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
+}
+
+/// Reads at most `max` bytes of a response body.
+pub async fn bytes_at_most(r: reqwest::Response, max: usize) -> Result<Vec<u8>, ApiError> {
+    if r.content_length().is_some_and(|l| l as usize > max) {
+        return Err(ApiError::TooLarge);
+    }
+    let mut out = Vec::new();
+    let mut s = r.bytes_stream();
+    while let Some(c) = s.next().await {
+        let c = c.map_err(|e| ApiError::from_reqwest(&e))?;
+        out.extend_from_slice(&c);
+        if out.len() > max {
+            return Err(ApiError::TooLarge);
+        }
+    }
+    Ok(out)
+}
+
+/// Bambuddy answers errors with {"detail": ...}, Spoolman with {"message": ...}.
+fn error_detail(body: &str) -> Option<String> {
+    let v: Value = serde_json::from_str(body).ok()?;
+    let d = v.get("detail").or_else(|| v.get("message"))?;
+    let s = match d {
+        Value::String(s) => s.clone(),
+        Value::Array(a) => a.iter().filter_map(|e| e.get("msg").and_then(|m| m.as_str()).map(str::to_string)).collect::<Vec<_>>().join("; "),
+        other => other.to_string(),
+    };
+    Some(s.chars().take(300).collect())
+}
+
+impl Api {
+    /// A client for `address` (setup tests it before saving, with the typed secrets).
+    pub fn new(kind: Kind, address: &str, secrets: Secrets, username: &str, pin: Option<String>) -> Api {
+        let mut base = url::Url::parse(address).unwrap_or_else(|_| url::Url::parse("https://invalid.invalid/").expect("url"));
+        if !base.path().ends_with('/') {
+            let p = format!("{}/", base.path());
+            base.set_path(&p);
+        }
+        Api(Arc::new(Inner {
+            kind,
+            base,
+            http: http_client(pin.clone(), Some(60)),
+            long: http_client(pin.clone(), None),
+            secrets,
+            username: username.to_string(),
+            pin,
+            tokens: Mutex::new(HashMap::new()),
+            inventory_mode: Mutex::new(None),
+            currency: Mutex::new(None),
+        }))
+    }
+
+    pub fn kind(&self) -> Kind {
+        self.0.kind
+    }
+    pub fn base(&self) -> &url::Url {
+        &self.0.base
+    }
+    pub fn pin(&self) -> Option<String> {
+        self.0.pin.clone()
+    }
+    /// A key for "same server and settings" (screens reload when it changes).
+    pub fn key(&self) -> String {
+        format!("{:?}:{}:{:p}", self.0.kind, self.0.base, Arc::as_ptr(&self.0))
+    }
+    /// base + "api/v1/" + path, keeping a trailing slash (Bambuddy's list routes need it).
+    pub fn url(&self, path: &str, query: &[(&str, String)]) -> url::Url {
+        let mut u = self.0.base.clone();
+        {
+            let mut seg = u.path_segments_mut().expect("base");
+            seg.pop_if_empty();
+            seg.push("api");
+            seg.push("v1");
+            for p in path.trim_matches('/').split('/').filter(|p| !p.is_empty()) {
+                seg.push(p);
+            }
+            if path.ends_with('/') {
+                seg.push("");
+            }
+        }
+        if !query.is_empty() {
+            let mut q = u.query_pairs_mut();
+            for (k, v) in query {
+                q.append_pair(k, v);
+            }
+        }
+        u
+    }
+
+    fn check_scheme(&self, u: &url::Url) -> Result<(), ApiError> {
+        if u.scheme() != "https" && self.0.base.scheme() == "https" {
+            return Err(ApiError::CleartextBlocked(u.host_str().unwrap_or("").to_string()));
+        }
+        Ok(())
+    }
+
+    /// The credential headers for this server.
+    pub fn auth_headers(&self) -> Vec<(String, String)> {
+        let mut h = vec![];
+        match self.0.kind {
+            Kind::Bambuddy => {
+                if !self.0.secrets.api_key.is_empty() {
+                    h.push(("X-API-Key".to_string(), self.0.secrets.api_key.clone()));
+                }
+            }
+            Kind::Spoolman => {
+                if !self.0.username.is_empty() {
+                    use base64::Engine;
+                    let v = base64::engine::general_purpose::STANDARD.encode(format!("{}:{}", self.0.username, self.0.secrets.password));
+                    h.push(("Authorization".to_string(), format!("Basic {v}")));
+                }
+            }
+        }
+        h
+    }
+
+    fn request(&self, client: &reqwest::Client, method: reqwest::Method, u: url::Url) -> reqwest::RequestBuilder {
+        let mut req = client.request(method, u);
+        for (k, v) in self.auth_headers() {
+            req = req.header(k, v);
+        }
+        req
+    }
+
+    /// Sends a request and returns the body as text, or the error status.
+    pub async fn text(&self, method: reqwest::Method, path: &str, query: &[(&str, String)], body: Option<Value>) -> Result<String, ApiError> {
+        let u = self.url(path, query);
+        self.check_scheme(&u)?;
+        let mut req = self.request(&self.0.http, method, u);
+        if let Some(b) = body {
+            req = req.header("Content-Type", "application/json").body(b.to_string());
+        }
+        let r = req.send().await.map_err(|e| ApiError::from_reqwest(&e))?;
+        self.read_text(r).await
+    }
+
+    async fn read_text(&self, r: reqwest::Response) -> Result<String, ApiError> {
+        let status = r.status();
+        let bytes = bytes_at_most(r, MAX_JSON_BYTES).await?;
+        let body = String::from_utf8_lossy(&bytes).to_string();
+        if !status.is_success() {
+            return Err(ApiError::Status(status.as_u16(), error_detail(&body)));
+        }
+        Ok(body)
+    }
+
+    fn parse(&self, body: &str) -> Result<Value, ApiError> {
+        serde_json::from_str(body).map_err(|_| ApiError::NotThisServer(self.0.kind == Kind::Spoolman))
+    }
+
+    pub async fn get(&self, path: &str, query: &[(&str, String)]) -> Result<Value, ApiError> {
+        let body = self.text(reqwest::Method::GET, path, query, None).await?;
+        self.parse(&body)
+    }
+
+    /// GET with the x-total-count header (Spoolman lists).
+    pub async fn get_page(&self, path: &str, query: &[(&str, String)]) -> Result<(Value, Option<i64>), ApiError> {
+        let u = self.url(path, query);
+        self.check_scheme(&u)?;
+        let r = self.request(&self.0.http, reqwest::Method::GET, u).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
+        let total = r.headers().get("x-total-count").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok());
+        let body = self.read_text(r).await?;
+        Ok((self.parse(&body)?, total))
+    }
+
+    pub async fn post(&self, path: &str, query: &[(&str, String)], body: Value) -> Result<Value, ApiError> {
+        let text = self.text(reqwest::Method::POST, path, query, Some(body)).await?;
+        Ok(if text.trim().is_empty() { Value::Null } else { serde_json::from_str(&text).unwrap_or(Value::Null) })
+    }
+
+    /// POST with an empty JSON object, the way Bambuddy's action routes take their query parameters.
+    pub async fn action(&self, path: &str, query: &[(&str, String)]) -> Result<Value, ApiError> {
+        self.post(path, query, serde_json::json!({})).await
+    }
+
+    pub async fn send(&self, method: &str, path: &str, query: &[(&str, String)], body: Option<Value>) -> Result<Value, ApiError> {
+        let m = reqwest::Method::from_bytes(method.as_bytes()).unwrap_or(reqwest::Method::POST);
+        let text = self.text(m, path, query, body).await?;
+        Ok(if text.trim().is_empty() { Value::Null } else { serde_json::from_str(&text).unwrap_or(Value::Null) })
+    }
+
+    pub async fn delete(&self, path: &str, query: &[(&str, String)]) -> Result<Value, ApiError> {
+        self.send("DELETE", path, query, None).await
+    }
+
+    /// Uploads a file as multipart form field "file".
+    pub async fn upload(&self, path: &str, query: &[(&str, String)], name: &str, data: Vec<u8>, mime: &str) -> Result<Value, ApiError> {
+        let u = self.url(path, query);
+        self.check_scheme(&u)?;
+        let part = reqwest::multipart::Part::bytes(data).file_name(name.to_string()).mime_str(mime).map_err(|_| ApiError::Network)?;
+        let form = reqwest::multipart::Form::new().part("file", part);
+        let r = self.request(&self.0.long, reqwest::Method::POST, u).multipart(form).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
+        let body = self.read_text(r).await?;
+        self.parse(&body)
+    }
+
+    /// DELETE at an absolute URL on this server (a path segment that needs its own encoding).
+    pub async fn delete_at(&self, u: url::Url) -> Result<(), ApiError> {
+        self.check_scheme(&u)?;
+        let r = self.request(&self.0.http, reqwest::Method::DELETE, u).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
+        self.read_text(r).await.map(|_| ())
+    }
+
+    /// Bytes from an absolute URL on this server (pictures), with the credentials.
+    pub async fn bytes(&self, u: &url::Url, max: usize) -> Result<Vec<u8>, ApiError> {
+        if origin_of(u) != origin_of(&self.0.base) {
+            return Err(ApiError::RedirectRefused(u.host_str().unwrap_or("").to_string()));
+        }
+        self.check_scheme(u)?;
+        let r = self.request(&self.0.http, reqwest::Method::GET, u.clone()).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
+        if !r.status().is_success() {
+            let code = r.status().as_u16();
+            return Err(ApiError::Status(code, None));
+        }
+        bytes_at_most(r, max).await
+    }
+
+    /// A streaming GET without a read timeout (camera, downloads).
+    pub async fn stream(&self, u: &url::Url, read_timeout: Option<Duration>) -> Result<reqwest::Response, ApiError> {
+        self.check_scheme(u)?;
+        let mut req = self.request(&self.0.long, reqwest::Method::GET, u.clone());
+        if let Some(t) = read_timeout {
+            req = req.timeout(t);
+        }
+        let r = req.send().await.map_err(|e| ApiError::from_reqwest(&e))?;
+        if !r.status().is_success() {
+            let code = r.status().as_u16();
+            let detail = r.text().await.ok().and_then(|b| error_detail(&b));
+            return Err(ApiError::Status(code, detail));
+        }
+        Ok(r)
+    }
+
+    // ---------------------------------------------------------------- caches
+
+    pub(crate) fn token_cached(&self, name: &'static str) -> Option<String> {
+        let g = self.0.tokens.lock().ok()?;
+        g.get(name).filter(|(_, at)| *at > now_ms()).map(|(t, _)| t.clone())
+    }
+    pub(crate) fn token_store(&self, name: &'static str, token: &str) {
+        if let Ok(mut g) = self.0.tokens.lock() {
+            // Tokens last 60 minutes; they're reused for 50.
+            g.insert(name, (token.to_string(), now_ms() + 50 * 60 * 1000));
+        }
+    }
+    pub(crate) fn inventory_mode_cached(&self) -> Option<bool> {
+        let g = self.0.inventory_mode.lock().ok()?;
+        g.filter(|(_, at)| now_ms() - at < 60_000).map(|(v, _)| v)
+    }
+    pub(crate) fn inventory_mode_store(&self, v: bool) {
+        if let Ok(mut g) = self.0.inventory_mode.lock() {
+            *g = Some((v, now_ms()));
+        }
+    }
+    pub(crate) fn currency_cached(&self) -> Option<String> {
+        self.0.currency.lock().ok()?.clone()
+    }
+    pub(crate) fn currency_store(&self, v: &str) {
+        if let Ok(mut g) = self.0.currency.lock() {
+            *g = Some(v.to_string());
+        }
+    }
+}
+

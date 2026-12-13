@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Printers, Queue, Archive and Spools on the floating tab bar; the profile picture at the top right
+//! opens You (AppRoot.kt, Ctrl.kt ProfileButton). Printers, Queue and Archive need Bambuddy; Spools
+//! comes from Spoolman, or without it from Bambuddy's own inventory.
+
+use adw::prelude::*;
+
+use crate::data::servers::{self, Kind};
+use crate::i18n::t;
+use crate::ui::window::Window;
+
+/// The profile picture, top right on every main screen; a small accent square while connected.
+pub fn avatar(win: &Window) -> gtk::Widget {
+    let o = gtk::Overlay::new();
+    let b = gtk::Button::builder().icon_name("avatar-default-symbolic").tooltip_text(t("You")).css_classes(["square-button"]).valign(gtk::Align::Center).build();
+    o.set_child(Some(&b));
+    let badge = gtk::Box::builder().css_classes(["avatar-badge"]).halign(gtk::Align::End).valign(gtk::Align::End).visible(false).build();
+    o.add_overlay(&badge);
+    let fill = {
+        let badge = badge.clone();
+        move || {
+            let s = crate::live::state();
+            let connected = if servers::get(Kind::Bambuddy).is_some() { s.loaded && s.error.is_none() } else { crate::api::client(Kind::Spoolman).is_some() };
+            badge.set_visible(connected);
+        }
+    };
+    fill();
+    crate::live::watch(&b, fill);
+    let w = win.clone();
+    b.connect_clicked(move |_| crate::ui::you::open(&w));
+    o.set_valign(gtk::Align::Center);
+    o.upcast()
+}
+
+/// The header of a main tab: the wordmark on the left, actions and the profile picture on the right.
+pub fn tab_header(win: &Window) -> adw::HeaderBar {
+    let h = adw::HeaderBar::new();
+    h.set_show_title(false);
+    h.pack_start(&crate::ui::widgets::wordmark());
+    h.pack_end(&avatar(win));
+    h
+}
+
+pub fn page(win: &Window) -> adw::NavigationPage {
+    let stack = adw::ViewStack::new();
+    let bambuddy = servers::get(Kind::Bambuddy).is_some();
+    let mut tabs: Vec<(&str, &str, &str)> = vec![];
+    if bambuddy {
+        tabs.push(("printers", t("Printers"), "printer-symbolic"));
+        tabs.push(("queue", t("Queue"), "view-list-ordered-symbolic"));
+        tabs.push(("archive", t("Archive"), "document-open-recent-symbolic"));
+    }
+    tabs.push(("spools", t("Spools"), "package-x-generic-symbolic"));
+    let mut headers = vec![];
+    for (name, title, icon) in &tabs {
+        let h = tab_header(win);
+        let content = match *name {
+            "printers" => crate::ui::printers::tab(win, &h),
+            "queue" => crate::ui::queue::tab(win, &h),
+            "archive" => crate::ui::archive::tab(win, &h),
+            _ => {
+                if servers::get(Kind::Spoolman).is_some() {
+                    crate::ui::spools::tab(win, &h)
+                } else {
+                    crate::ui::inventory::tab(win, &h)
+                }
+            }
+        };
+        let tv = adw::ToolbarView::new();
+        tv.add_top_bar(&h);
+        tv.set_content(Some(&content));
+        stack.add_titled_with_icon(&tv, Some(name), title, icon);
+        headers.push(h);
+    }
+    let switcher = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
+    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    bar.add_css_class("ctrl-tabbar");
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    bar.append(&switcher);
+    // One tab needs no tab bar.
+    bar.set_visible(tabs.len() > 1);
+    let overlay = gtk::Overlay::new();
+    overlay.set_child(Some(&stack));
+    overlay.add_overlay(&bar);
+    if tabs.len() > 1 {
+        // Tablets and landscape: the tabs move to the header, the floating bar goes.
+        let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
+        wide.add_setter(&bar, "visible", Some(&false.to_value()));
+        for h in &headers {
+            let top = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).visible(false).build();
+            h.set_title_widget(Some(&top));
+            h.set_show_title(true);
+            wide.add_setter(&top, "visible", Some(&true.to_value()));
+        }
+        win.widget().add_breakpoint(wide);
+    }
+    win.set_tabs(Some(stack.clone()));
+    // Nothing is focused at the start, so no search field opens the keyboard by itself.
+    {
+        let w = win.clone();
+        gtk::glib::idle_add_local_once(move || gtk::prelude::GtkWindowExt::set_focus(w.widget(), None::<&gtk::Widget>));
+        let w = win.clone();
+        stack.connect_visible_child_notify(move |_| gtk::prelude::GtkWindowExt::set_focus(w.widget(), None::<&gtk::Widget>));
+    }
+    // For checking screens on a device: PRINTCTRL_TAB=queue, PRINTCTRL_PAGE=you|settings|printer/1|…
+    if let Ok(t) = std::env::var("PRINTCTRL_TAB") {
+        stack.set_visible_child_name(&t);
+    }
+    if let Ok(p) = std::env::var("PRINTCTRL_PAGE") {
+        let w = win.clone();
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
+            for one in p.split(',') {
+                crate::ui::open_target(&w, one);
+            }
+        });
+    }
+    // Testing hook: PRINTCTRL_WIDTHS=1 prints the widest widgets of the screen on top (layout checks).
+    if std::env::var("PRINTCTRL_WIDTHS").is_ok() {
+        let w = win.clone();
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(4000), move || {
+            fn walk(w: &gtk::Widget, depth: usize) {
+                let (min, _, _, _) = w.measure(gtk::Orientation::Horizontal, -1);
+                if min > 340 {
+                    eprintln!("{}{} {} {:?}", " ".repeat(depth), w.type_().name(), min, w.css_classes());
+                }
+                let mut c = w.first_child();
+                while let Some(ch) = c {
+                    walk(&ch, depth + 1);
+                    c = ch.next_sibling();
+                }
+            }
+            if let Some(page) = w.nav().visible_page() {
+                walk(page.upcast_ref(), 0);
+            }
+        });
+    }
+    // Testing hook: PRINTCTRL_SCROLL=<px> scrolls the screen on top down that far once it's loaded.
+    if let Some(px) = std::env::var("PRINTCTRL_SCROLL").ok().and_then(|v| v.parse::<f64>().ok()) {
+        let w = win.clone();
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(2500), move || {
+            fn find(w: &gtk::Widget) -> Option<gtk::ScrolledWindow> {
+                if let Some(s) = w.downcast_ref::<gtk::ScrolledWindow>() {
+                    if s.vscrollbar_policy() != gtk::PolicyType::Never && s.is_mapped() {
+                        return Some(s.clone());
+                    }
+                }
+                let mut c = w.first_child();
+                while let Some(ch) = c {
+                    if let Some(s) = find(&ch) {
+                        return Some(s);
+                    }
+                    c = ch.next_sibling();
+                }
+                None
+            }
+            if let Some(page) = w.nav().visible_page() {
+                if let Some(sc) = find(page.upcast_ref()) {
+                    sc.vadjustment().set_value(px);
+                }
+            }
+        });
+    }
+    adw::NavigationPage::builder().title("PrintCtrl").tag("home").child(&overlay).build()
+}

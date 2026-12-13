@@ -1,0 +1,399 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The Bambuddy and Spoolman servers (Servers.kt): each optional, each with one or two addresses of
+//! which the user picks the one in use, and never switched by PrintCtrl itself. A JSON file in
+//! ~/.config/printctrl. The Bambuddy API key and the Spoolman proxy password are AES-GCM encrypted
+//! with the credentials key from the keyring, and with the app lock on (and nothing running in the
+//! background) also sealed with the lock's vault key first. While locked, sealed secrets read as empty.
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::rc::Rc;
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+
+use crate::data::{keys, lock, prefs};
+use crate::i18n::t;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Kind {
+    #[serde(rename = "BAMBUDDY")]
+    Bambuddy,
+    #[serde(rename = "SPOOLMAN")]
+    Spoolman,
+}
+
+impl Kind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::Bambuddy => "Bambuddy",
+            Kind::Spoolman => "Spoolman",
+        }
+    }
+    pub fn of(s: &str) -> Option<Kind> {
+        match s {
+            "bambuddy" => Some(Kind::Bambuddy),
+            "spoolman" => Some(Kind::Spoolman),
+            _ => None,
+        }
+    }
+}
+
+/// One server as the user set it up (ServerConfig), without its secrets.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Server {
+    /// One or two base addresses, e.g. https://bambuddy.lan:8000 (a path prefix is kept).
+    pub addresses: Vec<String>,
+    /// Index of the address in use.
+    pub active: usize,
+    /// Login asked for by a reverse proxy in front of Spoolman (Basic auth), if any.
+    pub username: String,
+    /// SHA-256 (hex) of self-signed certificates the user trusted, by "host:port".
+    pub pins: BTreeMap<String, String>,
+    /// Whether an API key (Bambuddy) or proxy password (Spoolman) is saved.
+    pub has_key: bool,
+    pub has_password: bool,
+}
+
+impl Server {
+    /// The address in use: the one the user picked, or the first one if that's gone.
+    pub fn active_address(&self) -> Option<&str> {
+        self.addresses.get(self.active).or(self.addresses.first()).map(|s| s.as_str())
+    }
+    pub fn active_index(&self) -> usize {
+        if self.active < self.addresses.len() { self.active } else { 0 }
+    }
+    /// The pin for the address in use.
+    pub fn pin_for(&self, address: &str) -> Option<String> {
+        origin(address).and_then(|o| self.pins.get(&o).cloned())
+    }
+}
+
+/// "host:port" of an address, the key pins are saved under.
+pub fn origin(address: &str) -> Option<String> {
+    let u = url::Url::parse(address).ok()?;
+    Some(format!("{}:{}", u.host_str()?.to_lowercase(), u.port_or_known_default()?))
+}
+
+pub fn host(address: &str) -> String {
+    url::Url::parse(address).ok().and_then(|u| u.host_str().map(|h| h.to_string())).unwrap_or_else(|| address.to_string())
+}
+
+/// Secrets for one server, held in memory only while needed.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Secrets {
+    pub api_key: String,
+    pub password: String,
+}
+
+impl std::fmt::Debug for Secrets {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Secrets(redacted)")
+    }
+}
+
+/// What the user typed → a base address (ServerSetupScreen.normalize): https:// is added when there is
+/// no scheme, a path prefix stays, the query and fragment go. None for unusable input.
+pub fn normalize(input: &str) -> Option<String> {
+    let text = input.trim().trim_end_matches('/');
+    if text.is_empty() {
+        return None;
+    }
+    let lower = text.to_lowercase();
+    let has_scheme = lower.starts_with("http://") || lower.starts_with("https://");
+    if !has_scheme && text.contains("://") {
+        return None;
+    }
+    let with = if has_scheme { text.to_string() } else { format!("https://{text}") };
+    let mut u = url::Url::parse(&with).ok()?;
+    if u.host_str().is_none_or(|h| h.is_empty()) {
+        return None;
+    }
+    u.set_query(None);
+    u.set_fragment(None);
+    Some(u.as_str().trim_end_matches('/').to_string())
+}
+
+pub fn has_scheme(text: &str) -> bool {
+    let l = text.trim().to_lowercase();
+    l.starts_with("http://") || l.starts_with("https://")
+}
+
+// ---------------------------------------------------------------- storage
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Stored {
+    server: Server,
+    api_key: String,
+    password: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default)]
+struct File {
+    bambuddy: Option<Stored>,
+    spoolman: Option<Stored>,
+}
+
+impl File {
+    fn get(&self, k: Kind) -> &Option<Stored> {
+        match k {
+            Kind::Bambuddy => &self.bambuddy,
+            Kind::Spoolman => &self.spoolman,
+        }
+    }
+    fn get_mut(&mut self, k: Kind) -> &mut Option<Stored> {
+        match k {
+            Kind::Bambuddy => &mut self.bambuddy,
+            Kind::Spoolman => &mut self.spoolman,
+        }
+    }
+}
+
+static FILE_LOCK: Mutex<()> = Mutex::new(());
+
+fn path() -> std::path::PathBuf {
+    prefs::dir().join("servers.json")
+}
+
+fn read_file() -> File {
+    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+fn write_file(f: &File) -> anyhow::Result<()> {
+    let p = path();
+    if let Some(d) = p.parent() {
+        std::fs::create_dir_all(d)?;
+    }
+    let tmp = p.with_extension("json.tmp");
+    std::fs::write(&tmp, serde_json::to_vec_pretty(f)?)?;
+    std::fs::rename(&tmp, &p)?;
+    Ok(())
+}
+
+/// Whether secrets are sealed with the app lock when saved: lock on, nothing in the background.
+pub fn seal_policy() -> bool {
+    lock::enabled() && !prefs::read().background_use()
+}
+
+fn enc(plain: &str, seal: bool) -> anyhow::Result<String> {
+    if plain.is_empty() {
+        return Ok(String::new());
+    }
+    let inner = if seal { lock::seal(plain).ok_or_else(|| anyhow::Error::new(Locked))? } else { plain.to_string() };
+    keys::encrypt_secret(&inner)
+}
+
+fn dec(stored: &str) -> String {
+    let inner = keys::decrypt_secret(stored);
+    if lock::is_sealed(&inner) { lock::open(&inner).unwrap_or_default() } else { inner }
+}
+
+fn is_sealed_secret(e: &str) -> bool {
+    !e.is_empty() && lock::is_sealed(&keys::decrypt_secret(e))
+}
+
+fn has_sealed(f: &File) -> bool {
+    [&f.bambuddy, &f.spoolman].iter().filter_map(|s| s.as_ref()).any(|s| is_sealed_secret(&s.api_key) || is_sealed_secret(&s.password))
+}
+
+/// Saving was refused because the logins are sealed and PrintCtrl is locked.
+#[derive(Debug)]
+pub struct Locked;
+impl std::fmt::Display for Locked {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(t("PrintCtrl is locked. Unlock it and try again."))
+    }
+}
+impl std::error::Error for Locked {}
+
+thread_local! {
+    static CACHE: RefCell<Option<(Option<Server>, Option<Server>)>> = const { RefCell::new(None) };
+    static WATCHERS: RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, Rc<dyn Fn()>)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn current_pair() -> (Option<Server>, Option<Server>) {
+    let f = read_file();
+    (f.bambuddy.map(|s| s.server), f.spoolman.map(|s| s.server))
+}
+
+/// The saved server of `kind` (any thread; cached on the main thread).
+pub fn get(kind: Kind) -> Option<Server> {
+    let pair = CACHE.try_with(|c| c.borrow().clone()).ok().flatten().unwrap_or_else(|| {
+        let p = current_pair();
+        let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
+        p
+    });
+    match kind {
+        Kind::Bambuddy => pair.0,
+        Kind::Spoolman => pair.1,
+    }
+}
+
+/// Reads the stored server directly (any thread, no cache).
+pub fn read(kind: Kind) -> Option<Server> {
+    read_file().get(kind).clone().map(|s| s.server)
+}
+
+pub fn is_empty() -> bool {
+    get(Kind::Bambuddy).is_none() && get(Kind::Spoolman).is_none()
+}
+
+/// The decrypted secrets of `kind` (any thread). Empty fields while sealed and locked.
+pub fn secrets(kind: Kind) -> Secrets {
+    let f = read_file();
+    let Some(s) = f.get(kind) else { return Secrets::default() };
+    Secrets { api_key: dec(&s.api_key), password: dec(&s.password) }
+}
+
+/// Whether any saved secret is sealed with the app lock (so it can't be read while locked).
+pub fn any_sealed() -> bool {
+    has_sealed(&read_file())
+}
+
+/// Reads the servers again and tells every screen.
+pub fn reload() {
+    let p = current_pair();
+    let _ = CACHE.try_with(|c| c.replace(Some(p)));
+    let list: Vec<_> = WATCHERS
+        .try_with(|w| {
+            let mut w = w.borrow_mut();
+            w.retain(|(r, _)| r.upgrade().is_some());
+            w.iter().map(|(_, f)| f.clone()).collect()
+        })
+        .unwrap_or_default();
+    for f in list {
+        f();
+    }
+}
+
+/// Calls `f` whenever a server changes, while `owner` is alive.
+pub fn watch(owner: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn() + 'static) {
+    use gtk::prelude::*;
+    let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
+    WATCHERS.with(|w| w.borrow_mut().push((weak, Rc::new(f))));
+}
+
+fn after_change() {
+    crate::api::forget_clients();
+    if gtk::glib::MainContext::default().is_owner() {
+        reload();
+    }
+}
+
+/// Saves `server` for `kind`. `secrets` None keeps the saved ones; empty fields clear them.
+pub fn save(kind: Kind, mut server: Server, secrets: Option<&Secrets>) -> anyhow::Result<()> {
+    {
+        let _g = FILE_LOCK.lock();
+        let mut f = read_file();
+        let seal = seal_policy();
+        let old = f.get(kind).clone().unwrap_or_default();
+        let (key, pass) = match secrets {
+            Some(s) => {
+                if seal && !lock::is_open() {
+                    return Err(Locked.into());
+                }
+                (enc(&s.api_key, seal)?, enc(&s.password, seal)?)
+            }
+            None => (old.api_key.clone(), old.password.clone()),
+        };
+        server.has_key = !key.is_empty();
+        server.has_password = !pass.is_empty();
+        if server.active >= server.addresses.len() {
+            server.active = 0;
+        }
+        *f.get_mut(kind) = Some(Stored { server, api_key: key, password: pass });
+        write_file(&f)?;
+    }
+    after_change();
+    Ok(())
+}
+
+/// Removes the server of `kind` with its secrets.
+pub fn remove(kind: Kind) -> anyhow::Result<()> {
+    {
+        let _g = FILE_LOCK.lock();
+        let mut f = read_file();
+        *f.get_mut(kind) = None;
+        write_file(&f)?;
+    }
+    after_change();
+    Ok(())
+}
+
+/// Makes saved address `index` the one used for `kind`, until the user picks another one.
+pub fn set_active(kind: Kind, index: usize) -> anyhow::Result<()> {
+    {
+        let _g = FILE_LOCK.lock();
+        let mut f = read_file();
+        let Some(s) = f.get_mut(kind).as_mut() else { return Ok(()) };
+        if index >= s.server.addresses.len() || s.server.active == index {
+            return Ok(());
+        }
+        s.server.active = index;
+        write_file(&f)?;
+    }
+    after_change();
+    Ok(())
+}
+
+/// Stores every secret again, sealed with the app lock or not, as [seal_policy] says. Only while
+/// unlocked (or nothing is sealed), so every secret can be read first.
+pub fn reseal_all() -> anyhow::Result<()> {
+    reseal(seal_policy())
+}
+
+/// Like [reseal_all] but never sealing (turning the lock off).
+pub fn unseal_all() -> anyhow::Result<()> {
+    reseal(false)
+}
+
+fn reseal(seal: bool) -> anyhow::Result<()> {
+    let _g = FILE_LOCK.lock();
+    let mut f = read_file();
+    if lock::enabled() && !lock::is_open() && has_sealed(&f) {
+        return Err(Locked.into());
+    }
+    let mut changed = false;
+    for k in [Kind::Bambuddy, Kind::Spoolman] {
+        let Some(s) = f.get_mut(k).as_mut() else { continue };
+        for e in [&mut s.api_key, &mut s.password] {
+            if e.is_empty() || is_sealed_secret(e) == seal {
+                continue;
+            }
+            let plain = dec(e);
+            *e = enc(&plain, seal)?;
+            changed = true;
+        }
+    }
+    if changed {
+        write_file(&f)?;
+    }
+    crate::api::forget_clients();
+    Ok(())
+}
+
+/// Removes both servers and their secrets ("Forgot PIN?").
+pub fn remove_all() {
+    {
+        let _g = FILE_LOCK.lock();
+        let _ = std::fs::remove_file(path());
+    }
+    after_change();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::normalize;
+
+    #[test]
+    fn addresses() {
+        assert_eq!(normalize("bambuddy.lan:8000").as_deref(), Some("https://bambuddy.lan:8000"));
+        assert_eq!(normalize("http://10.0.0.2:8000/").as_deref(), Some("http://10.0.0.2:8000"));
+        assert_eq!(normalize("https://x.example.com/bambuddy/?a=1").as_deref(), Some("https://x.example.com/bambuddy"));
+        assert_eq!(normalize("ftp://x"), None);
+        assert_eq!(normalize(""), None);
+    }
+}
