@@ -218,12 +218,12 @@ impl History {
 
 fn history(win: &Window) -> (gtk::Widget, Rc<History>) {
     let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let search = gtk::SearchEntry::builder().placeholder_text(t("Search prints")).margin_start(12).margin_end(12).margin_top(4).margin_bottom(4).build();
+    let search = gtk::SearchEntry::builder().placeholder_text(t("Search prints")).margin_start(20).margin_end(20).margin_top(4).margin_bottom(4).build();
     body.append(&search);
     let chips_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     chips_box.add_css_class("filter-chips");
-    chips_box.set_margin_start(14);
-    chips_box.set_margin_end(14);
+    chips_box.set_margin_start(20);
+    chips_box.set_margin_end(20);
     chips_box.set_margin_bottom(6);
     let chips_scroll = gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).child(&chips_box).build();
     body.append(&chips_scroll);
@@ -540,7 +540,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
     let body = widgets::column();
     body.set_margin_bottom(widgets::BOTTOM_CLEARANCE);
     let label = widgets::label("Bambuddy");
-    label.set_margin_start(18);
+    label.set_margin_start(20);
     body.append(&label);
     body.append(&widgets::tab_title(t("Archive")));
     let stack = gtk::Stack::new();

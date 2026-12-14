@@ -232,7 +232,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
     let body = widgets::column();
     body.set_margin_bottom(widgets::BOTTOM_CLEARANCE);
     let label = widgets::label("Bambuddy");
-    label.set_margin_start(18);
+    label.set_margin_start(20);
     body.append(&label);
     body.append(&widgets::tab_title(t("Queue")));
     let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);

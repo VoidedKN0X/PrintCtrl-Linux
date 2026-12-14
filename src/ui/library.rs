@@ -433,7 +433,7 @@ pub async fn upload_path(path: std::path::PathBuf, folder: Option<i64>) -> anyho
 
 pub fn open(win: &Window) {
     let body = widgets::column();
-    let search = gtk::SearchEntry::builder().placeholder_text(t("Search the library")).margin_start(12).margin_end(12).margin_top(6).margin_bottom(6).build();
+    let search = gtk::SearchEntry::builder().placeholder_text(t("Search the library")).margin_start(20).margin_end(20).margin_top(6).margin_bottom(6).build();
     body.append(&search);
     let uploading = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     uploading.set_margin_start(18);

@@ -85,14 +85,14 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
     let body = widgets::column();
     body.set_margin_bottom(widgets::BOTTOM_CLEARANCE);
     let label = widgets::label("Bambuddy");
-    label.set_margin_start(18);
+    label.set_margin_start(20);
     body.append(&label);
     body.append(&widgets::tab_title(t("Spools")));
-    let search = gtk::SearchEntry::builder().placeholder_text(t("Search spools")).margin_start(12).margin_end(12).margin_bottom(4).build();
+    let search = gtk::SearchEntry::builder().placeholder_text(t("Search spools")).margin_start(20).margin_end(20).margin_bottom(4).build();
     body.append(&search);
     let chips = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     chips.add_css_class("filter-chips");
-    chips.set_margin_start(14);
+    chips.set_margin_start(20);
     chips.set_margin_bottom(6);
     let mat_b = gtk::Button::builder().label(t("Material")).css_classes(["chip-toggle"]).build();
     let arch_b = gtk::ToggleButton::builder().label(t("Archived")).css_classes(["chip-toggle"]).build();

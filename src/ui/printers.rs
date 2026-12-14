@@ -210,7 +210,7 @@ pub fn tab(win: &Window, _header: &adw::HeaderBar) -> gtk::Widget {
     let titles = gtk::Box::new(gtk::Orientation::Vertical, 0);
     titles.set_hexpand(true);
     let label = widgets::label("");
-    label.set_margin_start(18);
+    label.set_margin_start(20);
     titles.append(&label);
     titles.append(&widgets::tab_title(t("Printers")));
     title_row.append(&titles);

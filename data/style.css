@@ -38,13 +38,18 @@ button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-s
 
 /* Sub screen top bars (CtrlSubBar): a 44 square back button with a thin edge, the title on the left
    (titleLarge: 20, semibold). */
-headerbar.ctrl-backbar { padding: 8px 12px 8px 16px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
+/* With the header bar's own 6 a side: the back square and the last action 16 from the edges (CtrlSubBar:
+   16 on both sides). */
+headerbar.ctrl-backbar { padding: 8px 10px 8px 10px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 headerbar.ctrl-backbar .back-button { margin-right: 14px; min-width: 44px; min-height: 44px; }
 headerbar.ctrl-backbar .back-button image { -gtk-icon-size: 20px; }
 .back-title { font-size: 20px; font-weight: 600; letter-spacing: -0.2px; }
 
 /* Shared Ctrl pieces */
 .ctrl-wordmark { font-weight: 600; font-size: 13px; color: var(--window-fg-color); margin-left: 6px; }
+/* A tab's top bar: with the header bar's own 6 and the wordmark's 6, the wordmark 20 in, the profile
+   picture 20 from the right (Gutter). */
+headerbar.tab-top { padding-left: 8px; padding-right: 14px; }
 /* TabTitle: headlineSmall, semibold, under the wordmark. */
 .tab-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin: 10px 20px 12px 20px; }
 /* SectionLabel (CtrlType.Label): system font, 11, upper case, muted. */

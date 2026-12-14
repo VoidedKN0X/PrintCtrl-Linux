@@ -34,7 +34,7 @@ pub fn avatar(win: &Window) -> gtk::Widget {
 
 /// The header of a main tab: the wordmark on the left, actions and the profile picture on the right.
 pub fn tab_header(win: &Window) -> adw::HeaderBar {
-    let h = adw::HeaderBar::new();
+    let h = adw::HeaderBar::builder().css_classes(["tab-top"]).build();
     h.set_show_title(false);
     h.pack_start(&crate::ui::widgets::wordmark());
     h.pack_end(&avatar(win));
