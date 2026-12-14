@@ -94,7 +94,7 @@ pub fn forget_printers() {
     });
     if let Some(app) = app() {
         for id in SHOWN.with(|s| s.borrow().keys().cloned().collect::<Vec<_>>()) {
-            app.withdraw_notification(&format!("progress-{id}"));
+            crate::ntfyctrl::withdraw(&app, &format!("progress-{id}"));
         }
         SHOWN.with(|s| s.borrow_mut().clear());
     }
@@ -139,7 +139,7 @@ fn hide_names() -> bool {
 
 fn send(app: &adw::Application, p: &Post) {
     crate::debug(&format!("notify: post {} \"{}\"", p.id, p.title));
-    let n = gio::Notification::new(&p.title);
+    let mut n = crate::ntfyctrl::Note::new(&p.title);
     if !p.body.is_empty() {
         n.set_body(Some(&p.body));
     }
@@ -157,7 +157,7 @@ fn send(app: &adw::Application, p: &Post) {
         };
         n.add_button_with_target_value(label, action, Some(&v));
     }
-    app.send_notification(Some(&p.id), &n);
+    crate::ntfyctrl::send(app, Some(&p.id), &n);
 }
 
 fn event_title(event: &str, printer: &str, hide: bool) -> String {
@@ -468,7 +468,7 @@ fn render_progress(state: &live::State) {
     }
     let gone: Vec<i64> = SHOWN.with(|s| s.borrow().keys().filter(|k| !ids.contains(k)).cloned().collect());
     for id in gone {
-        app.withdraw_notification(&format!("progress-{id}"));
+        crate::ntfyctrl::withdraw(&app, &format!("progress-{id}"));
         SHOWN.with(|s| s.borrow_mut().remove(&id));
         PICTURES.with(|m| m.borrow_mut().remove(&id));
     }
@@ -566,7 +566,7 @@ async fn process(list: Vec<(i64, String, PrinterStatus)>) {
     let (posts, first, drying) = rt::run(async move { observe_all(&list, &p2) }).await;
     let Some(application) = app() else { return };
     for w in WITHDRAW.with(|w| w.take()) {
-        application.withdraw_notification(&w);
+        crate::ntfyctrl::withdraw(&application, &w);
     }
     for x in &posts {
         send(&application, x);
@@ -606,10 +606,13 @@ fn plan_drying_check(id: i64, minutes: i64) {
     let src = glib::timeout_add_seconds_local_once(((minutes + 3) * 60) as u32, move || {
         DRY_TIMERS.with(|d| d.borrow_mut().remove(&id));
         check_now();
+        apply_hold();
     });
     if let Some((_, old)) = DRY_TIMERS.with(|d| d.borrow_mut().insert(id, (end, src))) {
         old.remove();
     }
+    // Woken by NtfyCtrl: stay until the cycle's end is checked.
+    apply_hold();
 }
 
 // ---------------------------------------------------------------- low stock
@@ -702,7 +705,13 @@ async fn check_low_stock(p: &prefs::Prefs) -> Vec<Post> {
 
 /// One check now (the timer, a push, a drying reminder), even with the window open. Never overlaps.
 pub fn check_now() {
+    check_now_then(|| {});
+}
+
+/// `check_now`, then `done` (also when a check was already running).
+fn check_now_then(done: impl FnOnce() + 'static) {
     if CHECKING.with(|c| c.replace(true)) {
+        done();
         return;
     }
     crate::debug("notify: check");
@@ -744,7 +753,42 @@ pub fn check_now() {
             }
         }
         changed();
+        done();
     });
+}
+
+/// NtfyCtrl woke PrintCtrl: a message from Bambuddy on its topic (handled as its own stream did) or a
+/// due check (every 15 minutes, or hourly besides push).
+pub fn on_wake(trigger: crate::ntfyctrl::Trigger, work: crate::ntfyctrl::Work) {
+    match trigger {
+        crate::ntfyctrl::Trigger::Push { text, .. } => handle_push_then(&text, move || work.finish()),
+        _ => check_now_then(move || work.finish()),
+    }
+}
+
+/// What NtfyCtrl does for PrintCtrl: the push topic and the check interval (as `apply`). A print
+/// followed by the progress notification keeps PrintCtrl running by itself.
+fn registration(p: &prefs::Prefs) -> crate::ntfyctrl::Registration {
+    let push = p.notify_mode == prefs::MODE_PUSH && !p.push_server.is_empty() && !p.push_topic.is_empty();
+    let every = match p.notify_mode.as_str() {
+        prefs::MODE_POLL => 15,
+        prefs::MODE_PUSH => 60,
+        _ => 0,
+    };
+    crate::ntfyctrl::Registration {
+        name: "PrintCtrl",
+        enabled: p.notify_on(),
+        topics: if push { vec![(p.push_server.clone(), p.push_topic.clone())] } else { vec![] },
+        check_every_min: every,
+        // At login PrintCtrl checked 20 seconds after it had started.
+        first_check_after_s: 20,
+        push_min_gap_s: 0,
+        extra_checks: vec![],
+        resident: false,
+        background_args: vec![],
+        categories: vec![],
+        settings_action: String::new(),
+    }
 }
 
 /// Pause or resume from a notification button.
@@ -756,7 +800,10 @@ pub fn control(id: i64, pause: bool) {
         }
         return;
     }
+    // Kept running while the printer is asked (a process NtfyCtrl started for the tap ends soon).
+    let hold = app().map(|a| a.hold());
     rt::spawn_local(async move {
+        let _hold = hold;
         let r = rt::run(async move {
             let api = api::bambuddy()?;
             if pause { api.pause(id).await } else { api.resume(id).await }
@@ -784,6 +831,18 @@ pub enum PushState {
 }
 
 pub fn push_state() -> PushState {
+    if crate::ntfyctrl::in_use() {
+        // NtfyCtrl holds the stream: its state, in the same words.
+        let p = prefs::load();
+        if !(p.notify_mode == prefs::MODE_PUSH && !p.push_server.is_empty() && !p.push_topic.is_empty()) {
+            return PushState::Off;
+        }
+        return match crate::ntfyctrl::stream_state(&p.push_server, &p.push_topic).as_deref() {
+            Some("connected") => PushState::Connected,
+            Some("waiting") | Some("failed") => PushState::Unavailable,
+            _ => PushState::Connecting,
+        };
+    }
     PUSH_STATE.with(|p| p.get())
 }
 
@@ -807,7 +866,9 @@ fn changed() {
 /// Whether PrintCtrl keeps running with the window closed: notifications on, or a print is being
 /// followed by the progress notification.
 pub fn keeps_running() -> bool {
-    prefs::load().notify_on() || live::held_by("monitor")
+    // Handed over to NtfyCtrl, only a print followed by the progress notification (or a drying
+    // cycle waiting for its end) keeps PrintCtrl running.
+    (prefs::load().notify_on() && !crate::ntfyctrl::in_use()) || live::held_by("monitor") || DRY_TIMERS.with(|d| !d.borrow().is_empty())
 }
 
 /// A new random ntfy topic ("up" + 12 letters and digits, as ntfy's own UnifiedPush topics).
@@ -834,8 +895,14 @@ fn event_for(name: &str) -> Option<&'static str> {
 /// A message from Bambuddy's generic webhook, delivered through ntfy. Anyone who knows the push
 /// address can post to it, so what's shown is kept short.
 fn handle_push(text: &str) {
+    handle_push_then(text, || {});
+}
+
+/// `handle_push`, with `done` once the check it starts is over.
+fn handle_push_then(text: &str, done: impl FnOnce() + 'static) {
     let p = prefs::reload();
     if p.notify_mode != prefs::MODE_PUSH {
+        done();
         return;
     }
     let obj: Option<Value> = serde_json::from_str::<Value>(text).ok().filter(|v| v.is_object());
@@ -848,7 +915,7 @@ fn handle_push(text: &str) {
         live::state().printers.iter().find(|x| x.name().eq_ignore_ascii_case(name)).map(|x| x.id()).or_else(|| read_memory().known.iter().find(|(_, n)| n.eq_ignore_ascii_case(name)).map(|(id, _)| *id))
     });
     // Every message is also a hint to look at the printers now (progress notification).
-    check_now();
+    check_now_then(done);
     if event_name.as_deref() == Some("print_start") {
         return;
     }
@@ -984,6 +1051,21 @@ pub fn apply() {
     if app().is_none() {
         return;
     }
+    if crate::ntfyctrl::in_use() {
+        // NtfyCtrl listens and keeps the time; PrintCtrl only checks when it's woken.
+        if let Some((_, id)) = TIMER.with(|t| t.borrow_mut().take()) {
+            id.remove();
+        }
+        PUSH.with(|x| x.replace(None));
+        PUSH_STATE.with(|x| x.set(PushState::Off));
+        apply_hold();
+        set_autostart(false);
+        crate::ntfyctrl::register(&registration(&p));
+        render_progress(&live::state());
+        changed();
+        return;
+    }
+    crate::ntfyctrl::unregister();
     let want = match p.notify_mode.as_str() {
         prefs::MODE_POLL => Some(15u32),
         prefs::MODE_PUSH => Some(60u32),
@@ -1036,13 +1118,13 @@ pub fn start(app: &adw::Application) {
     // instead of leaving a frozen "42 %" behind.
     app.connect_shutdown(|app| {
         for id in SHOWN.with(|s| s.borrow().keys().cloned().collect::<Vec<_>>()) {
-            app.withdraw_notification(&format!("progress-{id}"));
+            crate::ntfyctrl::withdraw_now(app, &format!("progress-{id}"));
         }
         SHOWN.with(|s| s.borrow_mut().clear());
     });
     live::listen(on_printers);
     apply();
-    if prefs::load().notify_on() {
+    if prefs::load().notify_on() && !crate::ntfyctrl::in_use() {
         // A first check soon after start (login), so nothing waits for the first interval.
         glib::timeout_add_seconds_local_once(20, check_now);
     }

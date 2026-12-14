@@ -37,6 +37,8 @@ pub fn haptic(event: &'static str) {
 /// Called once at start-up.
 pub fn start(app: &adw::Application) {
     seed_for_testing();
+    // NtfyCtrl wakes PrintCtrl for a push or a due check (see ntfyctrl.rs).
+    crate::ntfyctrl::install_action(app, crate::notify::on_wake);
     crate::notify::start(app);
 }
 

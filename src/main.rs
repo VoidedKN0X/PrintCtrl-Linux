@@ -9,6 +9,7 @@ mod fmt;
 mod i18n;
 mod live;
 mod notify;
+mod ntfyctrl;
 mod rt;
 mod theme;
 mod ui;
@@ -124,6 +125,11 @@ fn main() -> gtk::glib::ExitCode {
 }
 
 fn activate(app: &adw::Application, show: bool) {
+    // Started at login while NtfyCtrl does the background work: start-up already handed over
+    // (registration up to date, own autostart entry gone); PrintCtrl runs again when it's woken.
+    if !show && ui::window::Window::current().is_none() && ntfyctrl::in_use() {
+        return;
+    }
     if let Some(w) = ui::window::Window::current() {
         if show {
             w.present();
