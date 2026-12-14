@@ -99,9 +99,9 @@ fn source_dialog(win: &Window, file: &LibraryFile, on_saved: Rc<dyn Fn()>) {
     match &own {
         Some(o) => {
             let (w, o2) = (win.clone(), o.clone());
-            list.append(&widgets::nav_row(t("Your link"), Some(o), Some("emblem-shared-symbolic"), move || open_web_link(&w, &o2)));
+            list.append(&widgets::nav_row(t("Your link"), Some(o), Some("folder-publicshare-symbolic"), move || open_web_link(&w, &o2)));
         }
-        None => list.append(&widgets::row(t("Your link"), Some(t("No link set")), Some("emblem-shared-symbolic"))),
+        None => list.append(&widgets::row(t("Your link"), Some(t("No link set")), Some("folder-publicshare-symbolic"))),
     }
     let change = widgets::pill(if own.is_none() { t("Set") } else { t("Change") }, None, "", |_| {});
     change.set_halign(gtk::Align::Center);

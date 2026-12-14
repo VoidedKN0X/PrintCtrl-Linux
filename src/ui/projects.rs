@@ -422,7 +422,7 @@ pub fn open_project(win: &Window, id: i64) {
                 if let Some(rm) = b.remarks.clone().filter(|x| !x.trim().is_empty()) {
                     meta.push(rm);
                 }
-                let icon = if done { "emblem-ok-symbolic" } else { "radio-symbolic" };
+                let icon = if done { "object-select-symbolic" } else { "radio-symbolic" };
                 let r = match b.sourcing_url.clone().filter(|u| u.starts_with("http://") || u.starts_with("https://")) {
                     Some(u) => {
                         let w2 = w.clone();

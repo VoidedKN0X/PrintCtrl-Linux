@@ -35,6 +35,10 @@ fn main() -> gtk::glib::ExitCode {
     gio::resources_register_include!("printctrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_OPEN | gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
     app.connect_startup(|app| {
+        // Icons ship inside the binary, so the phone's icon theme needn't have them.
+        if let Some(d) = gtk::gdk::Display::default() {
+            gtk::IconTheme::for_display(&d).add_resource_path("/com/vknxworks/PrintCtrl/icons");
+        }
         let p = data::prefs::load();
         theme::init("/com/vknxworks/PrintCtrl", p.theme_key());
         theme::set_options(p.dynamic_color, p.reduce_transparency);

@@ -967,7 +967,7 @@ fn source_group(win: &Window, a: &Archive, reload: Rc<dyn Fn()>) -> gtk::Widget 
         g.add(&widgets::row(t("Designer"), Some(&d), Some("avatar-default-symbolic")));
     }
     let own = a.external_url.clone().filter(|u| !u.trim().is_empty());
-    let r = widgets::row(t("Your link"), Some(own.as_deref().unwrap_or(t("No link set"))), Some("emblem-shared-symbolic"));
+    let r = widgets::row(t("Your link"), Some(own.as_deref().unwrap_or(t("No link set"))), Some("folder-publicshare-symbolic"));
     let id = a.id;
     let edit: Rc<dyn Fn()> = {
         let (w, cur, reload) = (win.clone(), own.clone().unwrap_or_default(), reload.clone());
