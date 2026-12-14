@@ -403,7 +403,7 @@ fn controls(pg: &Rc<Page>, s: &PrinterStatus, phase: Phase, b: &gtk::Box) {
     flow.set_margin_start(12);
     flow.set_margin_end(12);
     flow.set_margin_top(4);
-    flow.set_min_children_per_line(3);
+    flow.set_min_children_per_line(2);
     let w = pg.win.clone();
     let job = s.job_name();
     if paused {
@@ -664,7 +664,7 @@ fn tray_tile(tray: &AmsTray, label: &str, loaded: bool, linked: Option<&str>) ->
         }
     }
     if loaded {
-        col.append(&gtk::Label::builder().label(t("In use").to_uppercase()).css_classes(["tray-in-use"]).build());
+        col.append(&gtk::Label::builder().label(t("In use").to_uppercase()).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["tray-in-use"]).build());
     }
     if let Some(l) = linked {
         col.append(&gtk::Label::builder().label(l).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).max_width_chars(10).css_classes(["caption"]).build());

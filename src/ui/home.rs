@@ -121,9 +121,10 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(4000), move || {
             fn walk(w: &gtk::Widget, depth: usize) {
                 let (min, _, _, _) = w.measure(gtk::Orientation::Horizontal, -1);
-                if min > 340 {
-                    eprintln!("{}{} {} {:?}", " ".repeat(depth), w.type_().name(), min, w.css_classes());
+                if min <= 200 {
+                    return;
                 }
+                eprintln!("{}{} {} {:?} {:?}", " ".repeat(depth), w.type_().name(), min, w.css_classes(), w.downcast_ref::<gtk::Label>().map(|l| l.label()));
                 let mut c = w.first_child();
                 while let Some(ch) = c {
                     walk(&ch, depth + 1);

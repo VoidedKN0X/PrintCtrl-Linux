@@ -418,9 +418,10 @@ pub fn card(child: &impl IsA<gtk::Widget>, on: Option<Box<dyn Fn()>>) -> gtk::Wi
 
 /// Short facts joined with dots: "42% · Layer 3 of 120 · 1 h 05 min left".
 pub fn meta_row(parts: &[String], css: &[&str]) -> gtk::Label {
-    // Each fact stays on one line; lines only break between facts.
+    // Each fact stays on one line; lines only break between facts (inside one only when a single fact
+    // is wider than the screen, so a long translation never widens the page).
     let parts: Vec<String> = parts.iter().filter(|p| !p.is_empty()).map(|p| p.replace(' ', "\u{a0}")).collect();
-    let l = gtk::Label::builder().label(parts.join("  ·  ")).wrap(true).wrap_mode(gtk::pango::WrapMode::Word).xalign(0.0).css_classes(["meta"]).build();
+    let l = gtk::Label::builder().label(parts.join("  ·  ")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).css_classes(["meta"]).build();
     for c in css {
         l.add_css_class(c);
     }
