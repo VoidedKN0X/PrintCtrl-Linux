@@ -1,6 +1,6 @@
 [package]
 name = "printctrl"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "PrintCtrl for Linux phones: Bambu Lab printers through Bambuddy, and Spoolman spools (GTK4/libadwaita)"
