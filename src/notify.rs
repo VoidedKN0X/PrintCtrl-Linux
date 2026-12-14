@@ -1032,6 +1032,14 @@ fn set_autostart(on: bool) {
 /// Called once at start-up.
 pub fn start(app: &adw::Application) {
     APP.with(|a| a.replace(Some(app.clone())));
+    // A progress notification only stays true while PrintCtrl runs: when it quits, take them away
+    // instead of leaving a frozen "42 %" behind.
+    app.connect_shutdown(|app| {
+        for id in SHOWN.with(|s| s.borrow().keys().cloned().collect::<Vec<_>>()) {
+            app.withdraw_notification(&format!("progress-{id}"));
+        }
+        SHOWN.with(|s| s.borrow_mut().clear());
+    });
     live::listen(on_printers);
     apply();
     if prefs::load().notify_on() {
