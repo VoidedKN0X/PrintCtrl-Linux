@@ -14,6 +14,7 @@ struct Inner {
     win: adw::ApplicationWindow,
     nav: adw::NavigationView,
     toasts: adw::ToastOverlay,
+    overlay: gtk::Overlay,
     tabs: RefCell<Option<adw::ViewStack>>,
 }
 
@@ -35,7 +36,7 @@ impl Window {
             .default_height(800)
             .width_request(360)
             .height_request(294)
-            .content(&overlay)
+            .content(&overlay.clone())
             .build();
         // With notifications on (or a print followed by the progress notification), closing the window
         // keeps PrintCtrl running in the background.
@@ -61,7 +62,7 @@ impl Window {
                 crate::ui::lock::on_background();
             }
         });
-        let this = Self(Rc::new(Inner { win, nav, toasts, tabs: RefCell::new(None) }));
+        let this = Self(Rc::new(Inner { win, nav, toasts, overlay, tabs: RefCell::new(None) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
     }
@@ -88,6 +89,38 @@ impl Window {
         let toast = adw::Toast::new(&gtk::glib::markup_escape_text(t));
         toast.set_timeout(4);
         self.0.toasts.add_toast(toast);
+    }
+    /// An easter egg (EasterEgg.kt, EggKind.Gold): a warm gold glow over the whole screen with [text] in
+    /// a small accent bubble at the top, a long-press buzz, gone by itself after 2.8 s. Never takes input.
+    pub fn egg(&self, text: &str) {
+        let layer = gtk::Overlay::builder().can_target(false).can_focus(false).build();
+        let glow = gtk::DrawingArea::builder().hexpand(true).vexpand(true).build();
+        glow.set_draw_func(|_, cr, w, h| {
+            let (w, h) = (w as f64, h as f64);
+            let r = w.max(h) / 2.0;
+            let g = gtk::cairo::RadialGradient::new(w / 2.0, h / 2.0, 0.0, w / 2.0, h / 2.0, r);
+            g.add_color_stop_rgba(0.0, 1.0, 0.835, 0.310, 0.4);
+            g.add_color_stop_rgba(1.0, 1.0, 0.835, 0.310, 0.0);
+            let _ = cr.set_source(&g);
+            let _ = cr.paint();
+        });
+        layer.set_child(Some(&glow));
+        let bubble = gtk::Label::builder().label(text).css_classes(["egg"]).halign(gtk::Align::Center).valign(gtk::Align::Start).wrap(true).justify(gtk::Justification::Center).build();
+        layer.add_overlay(&bubble);
+        self.0.overlay.add_overlay(&layer);
+        crate::app::haptic("button-pressed");
+        let (o, l) = (self.0.overlay.clone(), layer.clone());
+        let begin = std::time::Instant::now();
+        layer.add_tick_callback(move |w, _| {
+            let ms = begin.elapsed().as_millis() as f64;
+            // Pops in, holds, then fades out over the last half second.
+            w.set_opacity(if ms < 2200.0 { (ms / 150.0).min(1.0) } else { (1.0 - (ms - 2200.0) / 500.0).max(0.0) });
+            if ms >= 2800.0 {
+                o.remove_overlay(&l);
+                return gtk::glib::ControlFlow::Break;
+            }
+            gtk::glib::ControlFlow::Continue
+        });
     }
     pub fn set_tabs(&self, s: Option<adw::ViewStack>) {
         self.0.tabs.replace(s);

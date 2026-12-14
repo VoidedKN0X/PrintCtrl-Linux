@@ -64,8 +64,15 @@ Everything PrintCtrl for Android does, on a Linux phone:
 - **App lock** with its own PIN and optional fingerprint unlock (fprintd); API keys and logins are
   encrypted with a key in the keyring (gnome-keyring), and with the PIN while locked.
 - **Back up and restore** settings and servers to a file (never API keys or passwords).
-- System, Light, Dark and Pure black themes, colour from the system accent, reduce transparency,
-  and English, Dutch, French and German following the phone's language.
+- **Ctrl Tonal look**, as in PrintCtrl 1.17 for Android: every screen built from deep tones of one
+  colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one
+  tone above the background with icons in small tiles, the glowing progress ring for a running print,
+  and the floating pill tab bar (see-through in the bar tone; the selected tab on a soft accent pill
+  with its name). System, Light, Dark and Pure black themes. **Colour from wallpaper** (on by default)
+  takes the tones from the phone's accent colour, otherwise from PrintCtrl's teal; **Reduce
+  transparency** makes the tab bar solid. Switches and tabs tick through feedbackd. System fonts only.
+- **A hidden easter egg**: keep a printer's page open while a print finishes and the oven goes "Ding!".
+- English, Dutch, French and German following the phone's language.
 
 ### Instant alerts through ntfy
 
@@ -84,7 +91,12 @@ cargo build                                      # a quick check on a computer
 ```
 
 Translations come from the Android app's strings: `python3 -I scripts/i18n.py table . <PrintCtrl>/app/src/main/res`
-(with `data/i18n/manual-*.json` for the Linux-only wording).
+(with `data/i18n/manual-*.json` for the Linux-only wording). The app icon comes from the Android
+launcher layers: `python3 -I scripts/make-icon.py <PrintCtrl>/app/src/main/res/ data/icons/com.vknxworks.PrintCtrl.png night`.
+
+Testing hooks: `PRINTCTRL_TEST=1` (a separate instance with its own app id and keyring items),
+`PRINTCTRL_SEED`, `PRINTCTRL_TAB`, `PRINTCTRL_PAGE`, `PRINTCTRL_SCROLL`, `PRINTCTRL_WIDTHS` and
+`PRINTCTRL_EGG=1` (plays the easter egg).
 
 License: GPL-3.0-only, like PrintCtrl.
 
@@ -97,7 +109,13 @@ hiding names on the lock screen as Android decides it (PrintCtrl hides printer a
 notifications while the app lock is on), confirming "Forgot PIN?" with the phone's screen lock,
 **NFC spool tags** (no NFC stack for apps on Phosh; the tag buttons are hidden as on phones without
 NFC), the tablet and foldable layouts' Android window classes (the GTK layout adapts by itself), and
-the Android Keystore/StrongBox (keys live in the keyring instead). On Android the ntfy app receives
+the Android Keystore/StrongBox (keys live in the keyring instead). **Colour from wallpaper**: Phosh
+offers apps no wallpaper colours (Material You), so PrintCtrl works its tones out from the accent colour
+chosen in the phone's settings (libadwaita's system accent) the same way Android does from its own
+colour. The tab bar's **blur** of what scrolls under it: GTK can't blur behind a widget, so the bar is
+see-through without blur (solid with Reduce transparency); the ring's glow is drawn as soft wide
+strokes. **The app icon** is the Android one on its dark tile: a desktop icon can't switch tiles with
+the theme, and Phosh has no themed (monochrome) icons. On Android the ntfy app receives
 pushes; here PrintCtrl subscribes to your ntfy server itself. Pictures go to Pictures/PrintCtrl and
 downloads to Downloads/PrintCtrl instead of the gallery, and "share to PrintCtrl" is "open with
 PrintCtrl".

@@ -2,8 +2,6 @@
 <gresources>
   <gresource prefix="/com/vknxworks/PrintCtrl">
     <file alias="style.css">style.css</file>
-    <file alias="theme-light.css">theme-light.css</file>
-    <file alias="theme-dark.css">theme-dark.css</file>
     <file alias="icons/scalable/actions/mail-inbox-symbolic.svg">icons/scalable/actions/mail-inbox-symbolic.svg</file>
     <file alias="icons/scalable/actions/scale-symbolic.svg">icons/scalable/actions/scale-symbolic.svg</file>
     <file alias="icons/scalable/actions/utilities-system-monitor-symbolic.svg">icons/scalable/actions/utilities-system-monitor-symbolic.svg</file>

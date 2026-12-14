@@ -119,9 +119,9 @@ pub fn card(win: &Window, p: &LivePrinter) -> gtk::Widget {
             if let Some(m) = &p.printer.model {
                 label = format!("{label} · {m}");
             }
-            let l = gtk::Label::builder().label(label.to_uppercase()).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hero-label"]).build();
+            let l = gtk::Label::builder().label(&label).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hero-label"]).build();
             head.append(&l);
-            head.append(&gtk::Label::builder().label(fmt::phase_label(phase).to_uppercase()).css_classes(["hero-label", fmt::phase_class(phase)]).build());
+            head.append(&gtk::Label::builder().label(fmt::phase_label(phase)).css_classes(["hero-label"]).build());
             b.append(&head);
             let pct = s.progress.unwrap_or(0.0).round().clamp(0.0, 100.0) as i64;
             let inner = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -133,7 +133,7 @@ pub fn card(win: &Window, p: &LivePrinter) -> gtk::Widget {
             if let Some(left) = s.remaining_time {
                 inner.append(&gtk::Label::builder().label(fmt::minutes(left)).css_classes(["data"]).build());
             }
-            b.append(&widgets::ring(pct as f64 / 100.0, 220, 16.0, &inner));
+            b.append(&widgets::ring(pct as f64 / 100.0, 236, 18.0, &inner));
             if let Some(left) = s.remaining_time.filter(|l| *l > 0) {
                 let l = gtk::Label::builder().label(fmt::clock(fmt::now_ms() + left * 60_000)).css_classes(["data"]).halign(gtk::Align::Center).build();
                 b.append(&l);

@@ -64,6 +64,7 @@ pub fn chart(points: &[Point], from: i64, to: i64, color: gtk::gdk::RGBA, unit: 
     }
     row.append(&labels);
     let area = gtk::DrawingArea::new();
+    crate::theme::redraw_on_change(&area);
     area.set_content_height(140);
     area.set_hexpand(true);
     area.update_property(&[gtk::accessible::Property::Description(description)]);

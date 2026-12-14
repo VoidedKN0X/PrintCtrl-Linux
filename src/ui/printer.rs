@@ -161,7 +161,7 @@ pub fn open(win: &Window, id: i64, confirm_stop: bool) {
             let connected = s.as_ref().is_some_and(|s| s.connected);
             // Easter egg: watch a print finish with the app open and the oven goes ding.
             if pg.was_active.get() == Some(true) && phase == Phase::Finished {
-                pg.win.toast(t("Ding! 🔔 Fresh out of the oven"));
+                pg.win.egg(t("Ding! 🔔 Fresh out of the oven"));
             }
             if phase != Phase::Unknown {
                 pg.was_active.set(Some(phase.is_active()));
@@ -336,14 +336,14 @@ fn job_section(lp: &LivePrinter, b: &gtk::Box) {
             let card = gtk::Box::new(gtk::Orientation::Vertical, 14);
             let head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
             let label = s.stg_cur_name.clone().filter(|x| !x.trim().is_empty() && phase.is_active()).unwrap_or_else(|| t("Printer").to_string());
-            head.append(&gtk::Label::builder().label(label.to_uppercase()).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hero-label"]).build());
-            head.append(&gtk::Label::builder().label(fmt::phase_label(phase).to_uppercase()).css_classes(["hero-label", fmt::phase_class(phase)]).build());
+            head.append(&gtk::Label::builder().label(&label).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hero-label"]).build());
+            head.append(&gtk::Label::builder().label(fmt::phase_label(phase)).css_classes(["hero-label"]).build());
             card.append(&head);
             let num = gtk::Box::new(gtk::Orientation::Horizontal, 2);
             num.append(&gtk::Label::builder().label(pct.to_string()).css_classes(["hero-number"]).build());
             num.append(&gtk::Label::builder().label("%").valign(gtk::Align::End).margin_bottom(10).css_classes(["hero-unit"]).build());
             card.append(&num);
-            card.append(&widgets::progress(pct as f64 / 100.0, "accent"));
+            card.append(&widgets::progress(pct as f64 / 100.0, "plain"));
             let row = gtk::Box::new(gtk::Orientation::Horizontal, 14);
             row.append(&cover(lp, 72));
             let texts = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -520,6 +520,7 @@ fn hms_card(e: &crate::api::bambuddy::HmsError) -> gtk::Widget {
 /// One temperature over the last 15 minutes: the reading as a solid line, the target dashed.
 fn temp_graph(id: i64, nozzle: bool) -> gtk::DrawingArea {
     let area = gtk::DrawingArea::new();
+    crate::theme::redraw_on_change(&area);
     area.set_content_height(56);
     area.set_hexpand(true);
     area.set_draw_func(move |_, cr, w, h| {

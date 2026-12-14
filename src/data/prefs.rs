@@ -20,8 +20,13 @@ pub const MODE_PUSH: &str = "PUSH";
 pub struct Prefs {
     /// "SYSTEM", "LIGHT", "DARK" or "BLACK".
     pub theme: String,
-    /// The phone's accent colour instead of PrintCtrl's teal (Android: colour from wallpaper).
+    /// The old "colour from the system" setting (AppSettings.dynamicColor): kept in backups as on
+    /// Android, where it no longer changes anything.
     pub dynamic_color: bool,
+    /// "Colour from wallpaper" (on by default since Ctrl Island): the tones come from the phone's accent
+    /// colour instead of PrintCtrl's teal. A new key, so the old switch (off by default) doesn't carry
+    /// over, as on Android.
+    pub wallpaper_colour: bool,
     /// Solid panels instead of glass.
     pub reduce_transparency: bool,
     /// Frames per second asked of Bambuddy's camera stream.
@@ -60,6 +65,7 @@ impl Default for Prefs {
         Self {
             theme: "SYSTEM".into(),
             dynamic_color: false,
+            wallpaper_colour: true,
             reduce_transparency: false,
             camera_fps: 5,
             keep_screen_on_camera: true,

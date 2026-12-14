@@ -83,13 +83,13 @@ fn content(win: &Window) -> gtk::Box {
             crate::theme::apply(p.theme_key());
         },
     ));
-    g.add(&widgets::switch_row(t("Colour from wallpaper"), Some(t("Use your wallpaper's colour as the accent instead of this app's own")), None, s.dynamic_color, |on| {
-        let p = prefs::update(|p| p.dynamic_color = on);
-        crate::theme::set_options(p.dynamic_color, p.reduce_transparency);
+    g.add(&widgets::switch_row(t("Colour from wallpaper"), Some(t("Use your wallpaper's colour as the accent instead of this app's own")), None, s.wallpaper_colour, |on| {
+        let p = prefs::update(|p| p.wallpaper_colour = on);
+        crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
     }));
     g.add(&widgets::switch_row(t("Reduce transparency"), Some(t("Solid panels instead of glass, nothing blurred")), None, s.reduce_transparency, |on| {
         let p = prefs::update(|p| p.reduce_transparency = on);
-        crate::theme::set_options(p.dynamic_color, p.reduce_transparency);
+        crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
     }));
     body.append(&g.root);
 
@@ -375,7 +375,7 @@ fn apply_restore(win: &Window, v: &Value) {
         Ok((missing, trust_again)) => {
             let p = prefs::load();
             crate::theme::apply(p.theme_key());
-            crate::theme::set_options(p.dynamic_color, p.reduce_transparency);
+            crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
             crate::app::background_changed();
             if missing.is_empty() {
                 win.toast(t("Settings restored"));

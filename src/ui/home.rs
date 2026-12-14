@@ -41,10 +41,57 @@ pub fn tab_header(win: &Window) -> adw::HeaderBar {
     h
 }
 
+/// The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs, centred, in the see-through
+/// bar tone with a thin edge and a soft shadow. The selected tab is a soft pill of a deeper accent tone
+/// with its icon and name; the others show just their icon. A light tick on change.
+fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static str)]) -> gtk::Box {
+    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+    bar.add_css_class("ctrl-tabbar");
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    let mut parts: Vec<(&'static str, gtk::Button, gtk::Label)> = vec![];
+    for (name, title, icon_name) in tabs {
+        let img = gtk::Image::from_icon_name(icon_name);
+        img.set_pixel_size(20);
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        inner.set_halign(gtk::Align::Center);
+        inner.append(&img);
+        inner.append(&label);
+        let b = gtk::Button::builder().child(&inner).css_classes(["ctrl-tab"]).tooltip_text(*title).build();
+        b.update_property(&[gtk::accessible::Property::Label(title)]);
+        let (st, n) = (stack.clone(), *name);
+        b.connect_clicked(move |_| {
+            if st.visible_child_name().as_deref() != Some(n) {
+                crate::app::haptic("button-pressed");
+            }
+            st.set_visible_child_name(n);
+        });
+        bar.append(&b);
+        parts.push((name, b, label));
+    }
+    let update = move |st: &adw::ViewStack| {
+        let cur = st.visible_child_name();
+        for (name, b, label) in &parts {
+            let sel = cur.as_deref() == Some(*name);
+            if sel {
+                b.add_css_class("selected");
+            } else {
+                b.remove_css_class("selected");
+            }
+            label.set_visible(sel);
+            b.set_has_tooltip(!sel);
+        }
+    };
+    update(stack);
+    stack.connect_visible_child_name_notify(update);
+    bar
+}
+
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
     let bambuddy = servers::get(Kind::Bambuddy).is_some();
-    let mut tabs: Vec<(&str, &str, &str)> = vec![];
+    let mut tabs: Vec<(&'static str, &'static str, &'static str)> = vec![];
     if bambuddy {
         tabs.push(("printers", t("Printers"), "printer-symbolic"));
         tabs.push(("queue", t("Queue"), "view-list-ordered-symbolic"));
@@ -72,12 +119,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         stack.add_titled_with_icon(&tv, Some(name), title, icon);
         headers.push(h);
     }
-    let switcher = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
-    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    bar.add_css_class("ctrl-tabbar");
-    bar.set_halign(gtk::Align::Center);
-    bar.set_valign(gtk::Align::End);
-    bar.append(&switcher);
+    let bar = tab_bar(&stack, &tabs);
     // One tab needs no tab bar.
     bar.set_visible(tabs.len() > 1);
     let overlay = gtk::Overlay::new();
@@ -114,6 +156,11 @@ pub fn page(win: &Window) -> adw::NavigationPage {
                 crate::ui::open_target(&w, one);
             }
         });
+    }
+    // Testing hook: PRINTCTRL_EGG=1 plays the print-finished easter egg once the screen is up.
+    if std::env::var("PRINTCTRL_EGG").is_ok() {
+        let w = win.clone();
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(2500), move || w.egg(t("Ding! 🔔 Fresh out of the oven")));
     }
     // Testing hook: PRINTCTRL_WIDTHS=1 prints the widest widgets of the screen on top (layout checks).
     if std::env::var("PRINTCTRL_WIDTHS").is_ok() {
