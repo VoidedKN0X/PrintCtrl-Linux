@@ -45,7 +45,7 @@ pub fn start(app: &adw::Application) {
 /// Testing hook: PRINTCTRL_SEED="bambuddy|<address>|<key>;spoolman|<address>|" saves those servers when
 /// none is set up yet, so screens can be checked on a device against a test server without typing.
 fn seed_for_testing() {
-    let Ok(seed) = std::env::var("PRINTCTRL_SEED") else { return };
+    let Ok(seed) = crate::test_env("PRINTCTRL_SEED") else { return };
     for part in seed.split(';') {
         let f: Vec<&str> = part.split('|').collect();
         let (Some(kind), Some(addr)) = (f.first().and_then(|k| servers::Kind::of(k)), f.get(1)) else { continue };

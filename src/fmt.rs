@@ -185,6 +185,10 @@ pub fn temp(current: Option<f64>, target: Option<f64>) -> String {
 /// from the AMS means "unknown". Returns (r, g, b) 0..1.
 pub fn parse_hex(hex: Option<&str>) -> Option<(f32, f32, f32)> {
     let h = hex?.trim().trim_start_matches('#');
+    if !h.is_ascii() {
+        // Slicing below counts bytes; anything else isn't a colour anyway.
+        return None;
+    }
     let rgb = match h.len() {
         6 => h,
         8 => {
@@ -240,4 +244,21 @@ pub fn speed_label(level: i64) -> &'static str {
 /// Grams without decimals.
 pub fn grams(g: f64) -> String {
     f("{a0} g", &[("a0", &(g.round() as i64))])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_hex;
+
+    #[test]
+    fn colours_from_servers() {
+        assert!(parse_hex(Some("#FF8000")).is_some());
+        assert!(parse_hex(Some("FF800000")).is_none());
+        assert!(parse_hex(Some("FF8000FF")).is_some());
+        // Multi-byte text of the right byte length must not panic.
+        assert!(parse_hex(Some("ééééé")).is_none());
+        assert!(parse_hex(Some("abcdeé1")).is_none());
+        assert!(parse_hex(Some("")).is_none());
+        assert!(parse_hex(None).is_none());
+    }
 }

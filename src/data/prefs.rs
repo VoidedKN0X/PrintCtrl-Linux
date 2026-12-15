@@ -35,6 +35,9 @@ pub struct Prefs {
     pub keep_screen_on_camera: bool,
     /// "OFF", "POLL" (every 15 minutes) or "PUSH" (ntfy, with an hourly check).
     pub notify_mode: String,
+    /// "Run in the background": PrintCtrl keeps running after its window closes (alerts, a followed
+    /// print, drying timers) and starts at login (NtfyCtrl may wake it). Off: only while it's open.
+    pub run_in_background: bool,
     /// Ongoing notification with progress while a print runs.
     pub progress_notification: bool,
     /// PrintEvent names that are on.
@@ -70,6 +73,7 @@ impl Default for Prefs {
             camera_fps: 5,
             keep_screen_on_camera: true,
             notify_mode: MODE_OFF.into(),
+            run_in_background: true,
             progress_notification: true,
             events: EVENTS.iter().map(|s| s.to_string()).collect(),
             low_stock_grams: 150,

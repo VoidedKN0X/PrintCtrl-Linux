@@ -321,11 +321,11 @@ impl InventorySpool {
     /// Hex colours (RRGGBB) for a swatch, main colour first.
     pub fn colors(&self) -> Vec<String> {
         let mut out: Vec<String> = vec![];
-        if let Some(c) = self.rgba.as_ref().filter(|c| c.len() >= 6) {
+        if let Some(c) = self.rgba.as_ref().filter(|c| c.len() >= 6 && c.is_char_boundary(6)) {
             out.push(c[..6].to_string());
         }
         for c in self.extra_colors.as_deref().unwrap_or("").split(',').map(|c| c.trim().trim_start_matches('#')) {
-            if c.len() >= 6 && !out.iter().any(|o| o.eq_ignore_ascii_case(&c[..6])) {
+            if c.len() >= 6 && c.is_char_boundary(6) && !out.iter().any(|o| o.eq_ignore_ascii_case(&c[..6])) {
                 out.push(c[..6].to_string());
             }
         }

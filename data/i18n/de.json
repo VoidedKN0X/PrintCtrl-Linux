@@ -910,5 +910,8 @@
 "{a0}: print failed": "{a0}: Druck fehlgeschlagen",
 "{a0}: {a1} finished drying": "{a0}: {a1} ist fertig getrocknet",
 "{a0}: {a1} stopped drying": "{a0}: {a1} hat das Trocknen abgebrochen",
-"{a0}× printed": "{a0}× gedruckt"
+"{a0}× printed": "{a0}× gedruckt",
+"Run in the background": "Im Hintergrund ausführen",
+"Keeps PrintCtrl running after you close it, and starts it when you log in": "Lässt PrintCtrl nach dem Schließen weiterlaufen und startet es bei der Anmeldung",
+"Off: PrintCtrl stops when you close it and doesn't start when you log in. No alerts, progress notification or drying timers while it's closed.": "Aus: PrintCtrl endet beim Schließen und startet nicht bei der Anmeldung. Keine Warnungen, keine Fortschrittsbenachrichtigung und keine Trocknungstimer, solange es geschlossen ist."
 }

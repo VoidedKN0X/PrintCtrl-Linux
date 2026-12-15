@@ -58,7 +58,8 @@ Everything PrintCtrl for Android does, on a Linux phone:
 - **Notifications:** a progress notification with Pause/Stop while printing, a camera picture after
   the first layer, and alerts (print finished, failed, paused, errors, drying done, low stock) from
   PrintCtrl's own background checks or instantly through your own **ntfy** server, with the checks
-  as a fallback. With alerts on, PrintCtrl keeps running with the window closed and starts at login.
+  as a fallback. With alerts on, PrintCtrl keeps running with the window closed and starts at login;
+  turn **Run in the background** off and it ends with its window (alerts only while it is open).
 - **Two addresses per server**, picked on the You page; **self-signed certificates** trusted per
   server by fingerprint; plain HTTP only after a warning; redirects to other servers refused.
 - **App lock** with its own PIN and optional fingerprint unlock (fprintd); API keys and logins are
@@ -80,27 +81,13 @@ Under Settings › Notifications pick **Instantly, through ntfy**, enter your nt
 the push address PrintCtrl shows into a webhook notification provider in Bambuddy. PrintCtrl listens
 on its own random topic; nothing goes through any other service.
 
-## Build
+## License
 
-```sh
-scripts/make-sysroot.sh                          # once: the phone's libraries (Alpine aarch64)
-scripts/build-phone.sh --release                 # cross-build for the phone
-PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the phone's ~/.local
-scripts/make-release.sh                          # the release tarball
-cargo build                                      # a quick check on a computer
-```
+GPL-3.0-only, like PrintCtrl.
 
-Translations come from the Android app's strings: `python3 -I scripts/i18n.py table . <PrintCtrl>/app/src/main/res`
-(with `data/i18n/manual-*.json` for the Linux-only wording). The app icon comes from the Android
-launcher layers: `python3 -I scripts/make-icon.py <PrintCtrl>/app/src/main/res/ data/icons/com.vknxworks.PrintCtrl.png night`.
+## Not possible on Phosh
 
-Testing hooks: `PRINTCTRL_TEST=1` (a separate instance with its own app id and keyring items),
-`PRINTCTRL_SEED`, `PRINTCTRL_TAB`, `PRINTCTRL_PAGE`, `PRINTCTRL_SCROLL`, `PRINTCTRL_WIDTHS` and
-`PRINTCTRL_EGG=1` (plays the easter egg). In builds with the `testhooks` feature, `PRINTCTRL_TEST_FRAMES=<seconds>` scrolls the open tab's list for 4 s after that many seconds and prints the frame times; `CTRL_BLUR=0` turns the blur off and `CTRL_BLUR_RADIUS=<dp>` changes its radius (44 dp, as on Android).
-
-License: GPL-3.0-only, like PrintCtrl.
-
-Not possible on Phosh: **Hide in screenshots** and **Hide in recent apps** (apps can't hide
+**Hide in screenshots** and **Hide in recent apps** (apps can't hide
 themselves from screenshots or the app switcher there; the switches are kept for exported settings
 files), hiding other apps' floating windows over confirmations, the Android battery-optimisation
 and ColorOS background advice (Linux has no per-app battery limits; PrintCtrl keeps running in the
@@ -117,3 +104,7 @@ the theme, and Phosh has no themed (monochrome) icons. On Android the ntfy app r
 pushes; here PrintCtrl subscribes to your ntfy server itself. Pictures go to Pictures/PrintCtrl and
 downloads to Downloads/PrintCtrl instead of the gallery, and "share to PrintCtrl" is "open with
 PrintCtrl".
+
+## Development
+
+Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).

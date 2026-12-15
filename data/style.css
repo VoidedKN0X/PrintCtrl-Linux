@@ -1,3 +1,4 @@
+/* Text sizes are in pt (1 pt = 4/3 px), so they follow the phone's text size setting. */
 /* Ctrl Tonal (VKNXWorks), from the Android app's Theme.kt, Tonal.kt, Island.kt, Ctrl.kt and Ui.kt.
    The colours are CSS variables written by src/theme.rs from the tones of one colour. System fonts only. */
 /* Shapes: cards and grouped lists 28 (Island), hero 28, controls 14, fields 16, dialogs 30, menus 16. */
@@ -34,7 +35,7 @@ button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-s
 }
 .ctrl-tab { min-width: 48px; min-height: 48px; padding: 0 14px; margin: 6px 0; border-radius: 999px; background: transparent; color: var(--ctrl-muted); box-shadow: none; transition: background 200ms, color 200ms; }
 .ctrl-tab.selected { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); padding: 0 18px; }
-.ctrl-tab-label { font-weight: 600; font-size: 14px; }
+.ctrl-tab-label { font-weight: 600; font-size: 10.5pt; }
 
 /* Sub screen top bars (CtrlSubBar): a 44 square back button with a thin edge, the title on the left
    (titleLarge: 20, semibold). */
@@ -43,26 +44,26 @@ button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-s
 headerbar.ctrl-backbar { padding: 8px 10px 8px 10px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 headerbar.ctrl-backbar .back-button { margin-right: 14px; min-width: 44px; min-height: 44px; }
 headerbar.ctrl-backbar .back-button image { -gtk-icon-size: 20px; }
-.back-title { font-size: 20px; font-weight: 600; letter-spacing: -0.2px; }
+.back-title { font-size: 15pt; font-weight: 600; letter-spacing: -0.2px; }
 
 /* Shared Ctrl pieces */
-.ctrl-wordmark { font-weight: 600; font-size: 13px; color: var(--window-fg-color); margin-left: 6px; }
+.ctrl-wordmark { font-weight: 600; font-size: 9.75pt; color: var(--window-fg-color); margin-left: 6px; }
 /* A tab's top bar: with the header bar's own 6 and the wordmark's 6, the wordmark 20 in, the profile
    picture 20 from the right (Gutter). */
 headerbar.tab-top { padding-left: 8px; padding-right: 14px; }
 /* TabTitle: headlineSmall, semibold, under the wordmark. */
-.tab-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin: 10px 20px 12px 20px; }
+.tab-title { font-size: 18pt; font-weight: 600; letter-spacing: -0.02em; margin: 10px 20px 12px 20px; }
 /* SectionLabel (CtrlType.Label): system font, 11, upper case, muted. */
-.ctrl-label { font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--ctrl-muted); }
+.ctrl-label { font-size: 8.25pt; font-weight: 400; letter-spacing: 0; color: var(--ctrl-muted); }
 .group-title { margin: 16px 36px 8px 36px; }
-.group-footer { margin: 8px 24px 0 36px; font-size: 12px; color: var(--ctrl-muted); }
+.group-footer { margin: 8px 24px 0 36px; font-size: 9pt; color: var(--ctrl-muted); }
 .group-body { margin: 0 20px; }
 .mono { font-family: monospace; }
 .numeric { font-feature-settings: "tnum"; }
 .poster { border-radius: 14px; background: var(--ctrl-raised); }
 .poster-small { border-radius: 10px; background: var(--ctrl-raised); }
 .backdrop { background: var(--ctrl-raised); }
-.chip { padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--ctrl-raised); color: var(--ctrl-muted); }
+.chip { padding: 1px 8px; border-radius: 999px; font-size: 8.25pt; font-weight: 600; background: var(--ctrl-raised); color: var(--ctrl-muted); }
 .chip-accent { background: var(--accent-bg-color); color: var(--accent-fg-color); }
 .chip-strong { background: var(--window-fg-color); color: var(--window-bg-color); }
 .chip-error { background: var(--ctrl-error-container); color: var(--ctrl-on-error-container); }
@@ -73,7 +74,7 @@ headerbar.tab-top { padding-left: 8px; padding-right: 14px; }
 .status-dot.on { background: var(--ctrl-accent-text); }
 .status-dot.error { background: var(--error-color); }
 .status-dot.warning { background: var(--ctrl-warning); }
-.status-text { font-size: 11px; font-weight: 500; }
+.status-text { font-size: 8.25pt; font-weight: 500; }
 .accent-text { color: var(--ctrl-accent-text); }
 .error-text { color: var(--error-color); }
 .warning-text { color: var(--ctrl-warning); }
@@ -99,7 +100,7 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 .banner.info { background: var(--card-bg-color); }
 .banner.running { background: var(--ctrl-raised); }
 .banner.ok { background: color-mix(in srgb, var(--accent-bg-color) 18%, var(--card-bg-color)); }
-.stat-value { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.stat-value { font-size: 16.5pt; font-weight: 600; letter-spacing: -0.02em; }
 .big-number { font-size: 2.2em; font-weight: 700; letter-spacing: -0.03em; }
 .server-chips button, .filter-chips button { border-radius: 12px; padding: 4px 12px; min-height: 0; }
 .server-chips button, .filter-chips button { border-radius: 999px; }
@@ -113,10 +114,10 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 .selection-bar { padding: 6px 10px; margin: 0 20px 28px 20px; border-radius: 999px; background: var(--ctrl-bar); border: 1px solid var(--ctrl-bar-edge); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
 .pin-dot { min-width: 14px; min-height: 14px; border-radius: 999px; background: var(--ctrl-pin-empty); }
 .pin-dot.filled { background: var(--accent-bg-color); }
-.pin-key { min-width: 72px; min-height: 60px; border-radius: 999px; font-size: 26px; font-weight: 500; }
-.lock-brand { font-size: 11px; letter-spacing: 0.15em; color: var(--ctrl-muted); }
+.pin-key { min-width: 72px; min-height: 60px; border-radius: 999px; font-size: 19.5pt; font-weight: 500; }
+.lock-brand { font-size: 8.25pt; letter-spacing: 0.15em; color: var(--ctrl-muted); }
 /* Easter eggs (EasterEgg.kt): a bubble at the top in the accent, over a gold glow for Gold. */
-.egg { padding: 12px 20px; border-radius: 999px; background: var(--accent-bg-color); color: var(--accent-fg-color); font-weight: 600; font-size: 16px; margin: 18px 24px 0 24px; }
+.egg { padding: 12px 20px; border-radius: 999px; background: var(--accent-bg-color); color: var(--accent-fg-color); font-weight: 600; font-size: 12pt; margin: 18px 24px 0 24px; }
 .log { font-family: monospace; font-size: 0.82em; }
 .log-error { color: var(--error-color); }
 .log-warn { color: var(--ctrl-warning); }
@@ -128,29 +129,29 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 textview.console-text, textview.console-text text { font-family: monospace; font-size: 0.85em; background: #000000; color: #F4F5F7; }
 /* PrintCtrl */
 /* Wordmark: "PRINT/CTRL", 13 semibold in the text colour, the slash in the accent. */
-.ctrl-wordmark label { font-weight: 600; font-size: 13px; letter-spacing: 0; }
+.ctrl-wordmark label { font-weight: 600; font-size: 9.75pt; letter-spacing: 0; }
 .card-button { padding: 0; background: none; border: none; box-shadow: none; border-radius: 28px; }
 .card-button > .ctrl-card { margin: 0; }
 .card-button:hover > .ctrl-card { background: color-mix(in srgb, var(--card-bg-color) 92%, var(--window-fg-color)); }
 .thumb { border-radius: 14px; background: var(--ctrl-raised); }
-.meta { font-size: 12px; color: var(--ctrl-muted); }
+.meta { font-size: 9pt; color: var(--ctrl-muted); }
 .meta.ink { color: var(--window-fg-color); }
 .status-dot.dot-accent-text { background: var(--ctrl-accent-text); }
 .status-dot.dot-warning-text { background: var(--ctrl-warning); }
 .status-dot.dot-error-text { background: var(--error-color); }
 .status-dot.dot-muted { background: var(--ctrl-stopped); }
 /* CtrlType.Hero: 64, bold, tight; the unit 28. */
-.hero-number { font-size: 64px; font-weight: 700; letter-spacing: -0.05em; }
-.hero-unit { font-size: 28px; font-weight: 700; }
+.hero-number { font-size: 48pt; font-weight: 700; letter-spacing: -0.05em; }
+.hero-unit { font-size: 21pt; font-weight: 700; }
 /* CtrlType.LabelStrong: 11, semibold. */
-.hero-label { font-size: 11px; font-weight: 600; letter-spacing: 0; }
-.data { font-size: 12px; color: var(--ctrl-muted); }
+.hero-label { font-size: 8.25pt; font-weight: 600; letter-spacing: 0; }
+.data { font-size: 9pt; color: var(--ctrl-muted); }
 .card-title { font-weight: 700; font-size: 1.08em; }
 .job-title { font-weight: 600; }
 .tray-tile { border-radius: 14px; min-height: 64px; }
-.tray-label { font-size: 11px; color: var(--ctrl-muted); }
+.tray-label { font-size: 8.25pt; color: var(--ctrl-muted); }
 .tray-sub { font-size: 0.8em; }
-.tray-in-use { font-size: 10px; font-weight: 700; color: var(--ctrl-accent-text); }
+.tray-in-use { font-size: 7.5pt; font-weight: 700; color: var(--ctrl-accent-text); }
 .tray-button { padding: 0; background: none; border: none; box-shadow: none; }
 .hms-card { padding: 14px 16px; border-radius: 28px; margin: 4px 20px; }
 .hms-card.hms-error { background: color-mix(in srgb, var(--error-color) 8%, transparent); border: 1px solid color-mix(in srgb, var(--error-color) 35%, transparent); }
@@ -158,7 +159,7 @@ textview.console-text, textview.console-text text { font-family: monospace; font
 .hms-card.hms-notice { background: color-mix(in srgb, var(--ctrl-muted) 8%, transparent); border: 1px solid color-mix(in srgb, var(--ctrl-muted) 35%, transparent); }
 .camera-frame { background: #000000; border-radius: 28px; }
 .camera-full { background: #000000; }
-.camera-badge { padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #ffffff; font-size: 11px; font-weight: 600; }
+.camera-badge { padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #ffffff; font-size: 8.25pt; font-weight: 600; }
 .camera-button { background: rgba(0,0,0,0.5); color: #ffffff; border-radius: 14px; min-width: 40px; min-height: 40px; }
 .control-button { min-height: 48px; padding: 6px 12px; border-radius: 999px; background: var(--card-bg-color); border: none; }
 .control-button.danger { color: var(--error-color); }
@@ -173,7 +174,7 @@ textview.console-text, textview.console-text text { font-family: monospace; font
 .tag-chip button { min-height: 0; min-width: 0; padding: 0 2px; }
 .preview-large { border-radius: 28px; background: var(--ctrl-raised); }
 .stat-card { padding: 14px; border-radius: 28px; background: var(--card-bg-color); border: none; }
-.stat-label { font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--ctrl-muted); }
+.stat-label { font-size: 8.25pt; font-weight: 400; letter-spacing: 0; color: var(--ctrl-muted); }
 .bar-row { font-size: 0.85em; }
 .queue-handle { color: var(--ctrl-muted); }
 .verdict.selected-good { background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
@@ -182,8 +183,8 @@ textview.console-text, textview.console-text text { font-family: monospace; font
 .project-dot { min-width: 12px; min-height: 12px; border-radius: 4px; }
 .timeline-dot { min-width: 8px; min-height: 8px; border-radius: 4px; background: var(--ctrl-accent-text); }
 .scan-view { background: #000000; border-radius: 28px; }
-.welcome-title { font-size: 40px; font-weight: 700; letter-spacing: -0.035em; }
-.setup-title { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+.welcome-title { font-size: 30pt; font-weight: 700; letter-spacing: -0.035em; }
+.setup-title { font-size: 22.5pt; font-weight: 700; letter-spacing: -0.03em; }
 .fingerprint { font-family: monospace; font-size: 0.82em; padding: 10px; border-radius: 10px; background: var(--ctrl-raised); }
 .live-dot { color: var(--ctrl-accent-text); }
 .slider-value { font-weight: 600; font-feature-settings: "tnum"; min-width: 48px; }

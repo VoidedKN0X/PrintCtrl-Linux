@@ -68,7 +68,7 @@ fn target_of(done: i64, remaining: Option<i64>, percent: f64) -> i64 {
     }
 }
 
-fn color_dot(hex: Option<&str>) -> gtk::DrawingArea {
+fn color_dot(hex: Option<&str>) -> crate::ui::widgets::Swatch {
     let colors: Vec<String> = hex.map(|h| vec![h.to_string()]).unwrap_or_default();
     widgets::swatch(&colors, 12, 4.0, false)
 }

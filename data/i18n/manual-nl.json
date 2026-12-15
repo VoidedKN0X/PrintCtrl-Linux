@@ -43,5 +43,8 @@
 "{a0} mm": "{a0} mm",
 "{a0} {a1}": "{a0} {a1}",
 "{a0} · {a1}": "{a0} · {a1}",
-"{a0} · {a1}%": "{a0} · {a1}%"
+"{a0} · {a1}%": "{a0} · {a1}%",
+"Run in the background": "Op de achtergrond draaien",
+"Keeps PrintCtrl running after you close it, and starts it when you log in": "Houdt PrintCtrl actief nadat je het sluit en start het wanneer je inlogt",
+"Off: PrintCtrl stops when you close it and doesn't start when you log in. No alerts, progress notification or drying timers while it's closed.": "Uit: PrintCtrl stopt wanneer je het sluit en start niet wanneer je inlogt. Geen meldingen, voortgangsmelding of droogtimers terwijl het gesloten is."
 }

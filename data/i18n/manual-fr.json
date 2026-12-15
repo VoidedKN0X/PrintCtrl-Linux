@@ -43,5 +43,8 @@
 "{a0} mm": "{a0} mm",
 "{a0} {a1}": "{a0} {a1}",
 "{a0} · {a1}": "{a0} · {a1}",
-"{a0} · {a1}%": "{a0} · {a1}%"
+"{a0} · {a1}%": "{a0} · {a1}%",
+"Run in the background": "Exécuter en arrière-plan",
+"Keeps PrintCtrl running after you close it, and starts it when you log in": "Garde PrintCtrl actif après sa fermeture et le lance à la connexion",
+"Off: PrintCtrl stops when you close it and doesn't start when you log in. No alerts, progress notification or drying timers while it's closed.": "Désactivé : PrintCtrl s'arrête quand vous le fermez et ne se lance pas à la connexion. Aucune alerte, notification de progression ni minuterie de séchage lorsqu'il est fermé."
 }

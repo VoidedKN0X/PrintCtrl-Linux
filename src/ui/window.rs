@@ -147,7 +147,7 @@ impl Window {
             }
             crate::live::restart();
         });
-        if std::env::var("PRINTCTRL_DEBUG").as_deref() == Ok("size") {
+        if crate::test_env("PRINTCTRL_DEBUG").as_deref() == Ok("size") {
             let w = self.clone();
             gtk::glib::timeout_add_local_once(std::time::Duration::from_secs(4), move || w.report_wide());
         }

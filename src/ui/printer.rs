@@ -642,7 +642,7 @@ fn tray_tile(tray: &AmsTray, label: &str, loaded: bool, linked: Option<&str>) ->
     let tile = gtk::Overlay::new();
     let sw = widgets::swatch(&if empty { vec![] } else { tray.tray_color.clone().into_iter().collect() }, 44, 14.0, loaded);
     sw.set_hexpand(true);
-    sw.set_content_height(64);
+    sw.set_size_request(-1, 64);
     tile.set_child(Some(&sw));
     let text = if empty { t("Empty").to_string() } else if color.is_none() { "?".into() } else { tray.tray_type.clone().unwrap_or_default() };
     let tl = gtk::Label::builder().label(&text).ellipsize(gtk::pango::EllipsizeMode::End).max_width_chars(6).css_classes(["caption-heading"]).halign(gtk::Align::Center).valign(gtk::Align::Center).build();

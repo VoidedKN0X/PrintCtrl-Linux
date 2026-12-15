@@ -152,8 +152,18 @@ fn fill(win: &Window, body: &gtk::Box, rebuild: &Rc<dyn Fn()>) {
         body.append(&g.root);
     }
 
-    let g = Group::new(Some(t("Running in the background"))).with_footer(t("PrintCtrl checks your printers itself in the background, so it keeps running with the window closed while alerts are on or a print is followed, and starts when you log in."));
-    g.add(&widgets::row(if notify::keeps_running() { t("PrintCtrl may run in the background") } else { t("Not running in the background") }, Some(if notify::keeps_running() { t("The progress notification can start with the app closed.") } else { t("Turn on alerts above to be told about prints with the window closed.") }), Some("object-select-symbolic")));
+    let g = Group::new(Some(t("Running in the background"))).with_footer(if s.run_in_background {
+        t("PrintCtrl checks your printers itself in the background, so it keeps running with the window closed while alerts are on or a print is followed, and starts when you log in.")
+    } else {
+        t("Off: PrintCtrl stops when you close it and doesn't start when you log in. No alerts, progress notification or drying timers while it's closed.")
+    });
+    {
+        let r = rebuild.clone();
+        g.add(&widgets::switch_row(t("Run in the background"), Some(t("Keeps PrintCtrl running after you close it, and starts it when you log in")), None, s.run_in_background, move |on| {
+            update(|p| p.run_in_background = on);
+            r();
+        }));
+    }
     body.append(&g.root);
 }
 

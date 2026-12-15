@@ -150,10 +150,10 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         stack.connect_visible_child_notify(move |_| gtk::prelude::GtkWindowExt::set_focus(w.widget(), None::<&gtk::Widget>));
     }
     // For checking screens on a device: PRINTCTRL_TAB=queue, PRINTCTRL_PAGE=you|settings|printer/1|…
-    if let Ok(t) = std::env::var("PRINTCTRL_TAB") {
+    if let Ok(t) = crate::test_env("PRINTCTRL_TAB") {
         stack.set_visible_child_name(&t);
     }
-    if let Ok(p) = std::env::var("PRINTCTRL_PAGE") {
+    if let Ok(p) = crate::test_env("PRINTCTRL_PAGE") {
         let w = win.clone();
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
             for one in p.split(',') {
@@ -162,12 +162,12 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         });
     }
     // Testing hook: PRINTCTRL_EGG=1 plays the print-finished easter egg once the screen is up.
-    if std::env::var("PRINTCTRL_EGG").is_ok() {
+    if crate::test_env("PRINTCTRL_EGG").is_ok() {
         let w = win.clone();
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(2500), move || w.egg(t("Ding! 🔔 Fresh out of the oven")));
     }
     // Testing hook: PRINTCTRL_WIDTHS=1 prints the widest widgets of the screen on top (layout checks).
-    if std::env::var("PRINTCTRL_WIDTHS").is_ok() {
+    if crate::test_env("PRINTCTRL_WIDTHS").is_ok() {
         let w = win.clone();
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(4000), move || {
             fn walk(w: &gtk::Widget, depth: usize) {
@@ -188,7 +188,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         });
     }
     // Testing hook: PRINTCTRL_SCROLL=<px> scrolls the screen on top down that far once it's loaded.
-    if let Some(px) = std::env::var("PRINTCTRL_SCROLL").ok().and_then(|v| v.parse::<f64>().ok()) {
+    if let Some(px) = crate::test_env("PRINTCTRL_SCROLL").ok().and_then(|v| v.parse::<f64>().ok()) {
         let w = win.clone();
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(2500), move || {
             fn find(w: &gtk::Widget) -> Option<gtk::ScrolledWindow> {
@@ -215,6 +215,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     }
     // PRINTCTRL_TEST_FRAMES=12 (testhooks builds): after 12 s, scrolls the open tab's list for 4 s and prints
     // the frame times.
+    #[cfg(feature = "testhooks")]
     #[cfg(feature = "testhooks")]
     crate::ui::frametest::schedule(&stack, "PRINTCTRL_TEST_FRAMES");
     adw::NavigationPage::builder().title("PrintCtrl").tag("home").child(&overlay).build()

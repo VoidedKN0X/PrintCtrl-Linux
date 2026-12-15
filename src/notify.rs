@@ -868,7 +868,9 @@ fn changed() {
 pub fn keeps_running() -> bool {
     // Handed over to NtfyCtrl, only a print followed by the progress notification (or a drying
     // cycle waiting for its end) keeps PrintCtrl running.
-    (prefs::load().notify_on() && !crate::ntfyctrl::in_use()) || live::held_by("monitor") || DRY_TIMERS.with(|d| !d.borrow().is_empty())
+    // "Run in the background" off: nothing keeps it running once the window closes.
+    let p = prefs::load();
+    p.run_in_background && ((p.notify_on() && !crate::ntfyctrl::in_use()) || live::held_by("monitor") || DRY_TIMERS.with(|d| !d.borrow().is_empty()))
 }
 
 /// A new random ntfy topic ("up" + 12 letters and digits, as ntfy's own UnifiedPush topics).
@@ -1051,7 +1053,7 @@ pub fn apply() {
     if app().is_none() {
         return;
     }
-    if crate::ntfyctrl::in_use() {
+    if p.run_in_background && crate::ntfyctrl::in_use() {
         // NtfyCtrl listens and keeps the time; PrintCtrl only checks when it's woken.
         if let Some((_, id)) = TIMER.with(|t| t.borrow_mut().take()) {
             id.remove();
@@ -1094,7 +1096,7 @@ pub fn apply() {
         PUSH_STATE.with(|x| x.set(PushState::Off));
     }
     apply_hold();
-    set_autostart(p.notify_on());
+    set_autostart(p.notify_on() && p.run_in_background);
     render_progress(&live::state());
     changed();
 }
@@ -1106,7 +1108,7 @@ fn set_autostart(on: bool) {
         let _ = std::fs::remove_file(file);
         return;
     }
-    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "printctrl".into());
+    let exe = installed_exe("printctrl");
     let _ = std::fs::create_dir_all(&dir);
     let _ = std::fs::write(file, format!("[Desktop Entry]\nType=Application\nName=PrintCtrl (notifications)\nComment=Watches your printers and tells you when a print finishes or needs attention\nExec={exe} --background\nIcon=com.vknxworks.PrintCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"));
 }
@@ -1136,4 +1138,20 @@ pub async fn send_test(endpoint: String) -> bool {
     let Ok(client) = client else { return false };
     let body = serde_json::json!({"event": "test", "title": "PrintCtrl", "message": t("PrintCtrl print notifications")}).to_string();
     client.post(&endpoint).header("Content-Type", "application/json").body(body).send().await.map(|r| r.status().is_success()).unwrap_or(false)
+}
+
+/// The path to start this app by (autostart entry): the running binary's, without the " (deleted)"
+/// Linux adds to /proc/self/exe while an update replaces the file; if that file is gone, the
+/// installed one in ~/.local/bin, or just the program's name.
+fn installed_exe(name: &str) -> String {
+    let exe = std::env::current_exe().ok().map(|p| p.display().to_string()).unwrap_or_default();
+    let exe = exe.trim_end_matches(" (deleted)").to_string();
+    let local = gtk::glib::home_dir().join(".local/bin").join(name);
+    if !exe.is_empty() && std::path::Path::new(&exe).is_file() {
+        exe
+    } else if local.is_file() {
+        local.display().to_string()
+    } else {
+        name.to_string()
+    }
 }

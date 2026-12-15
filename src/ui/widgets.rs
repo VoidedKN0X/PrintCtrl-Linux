@@ -472,59 +472,87 @@ pub fn meta_row(parts: &[String], css: &[&str]) -> gtk::Label {
 }
 
 /// A filament swatch: `colors` (hex) side by side in a rounded square; empty when none.
-pub fn swatch(colors: &[String], size: i32, radius: f64, selected: bool) -> gtk::DrawingArea {
-    let area = gtk::DrawingArea::new();
-    crate::theme::redraw_on_change(&area);
-    area.set_content_width(size);
-    area.set_content_height(size);
-    area.set_valign(gtk::Align::Center);
-    let cols: Vec<(f32, f32, f32)> = colors.iter().filter_map(|c| crate::fmt::parse_hex(Some(c))).collect();
-    area.set_draw_func(move |_, cr, w, h| {
-        let (w, h) = (w as f64, h as f64);
-        let r = radius.min(w / 2.0);
-        let path = |cr: &gtk::cairo::Context, inset: f64| {
-            let (x, y, ww, hh, rr) = (inset, inset, w - 2.0 * inset, h - 2.0 * inset, (r - inset).max(0.0));
-            cr.new_sub_path();
-            cr.arc(x + ww - rr, y + rr, rr, -std::f64::consts::FRAC_PI_2, 0.0);
-            cr.arc(x + ww - rr, y + hh - rr, rr, 0.0, std::f64::consts::FRAC_PI_2);
-            cr.arc(x + rr, y + hh - rr, rr, std::f64::consts::FRAC_PI_2, std::f64::consts::PI);
-            cr.arc(x + rr, y + rr, rr, std::f64::consts::PI, 1.5 * std::f64::consts::PI);
-            cr.close_path();
-        };
-        let dark = adw::StyleManager::default().is_dark();
-        let tr = crate::theme::palette().track;
-        let track = (tr.0 as f64, tr.1 as f64, tr.2 as f64);
-        path(cr, 0.5);
-        cr.save().ok();
-        cr.clip();
-        if cols.is_empty() {
-            cr.set_source_rgb(track.0, track.1, track.2);
-            cr.paint().ok();
-        } else {
-            let step = w / cols.len() as f64;
-            for (i, c) in cols.iter().enumerate() {
-                cr.set_source_rgb(c.0 as f64, c.1 as f64, c.2 as f64);
-                cr.rectangle(i as f64 * step, 0.0, step + 1.0, h);
-                cr.fill().ok();
+mod swatch_imp {
+    use std::cell::{Cell, RefCell};
+
+    use gtk::subclass::prelude::*;
+    use gtk::{gdk, glib, graphene, gsk, prelude::*};
+
+    #[derive(Default)]
+    pub struct Swatch {
+        pub colors: RefCell<Vec<(f32, f32, f32)>>,
+        pub radius: Cell<f32>,
+        pub selected: Cell<bool>,
+    }
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for Swatch {
+        const NAME: &'static str = "PrintSwatch";
+        type Type = super::Swatch;
+        type ParentType = gtk::Widget;
+    }
+
+    impl ObjectImpl for Swatch {}
+
+    impl WidgetImpl for Swatch {
+        // Plain colour and border nodes (no cairo, no texture): cheap to draw again for the blur
+        // under the tab bar while a list of spools scrolls.
+        fn snapshot(&self, s: &gtk::Snapshot) {
+            let obj = self.obj();
+            let (w, h) = (obj.width() as f32, obj.height() as f32);
+            if w <= 0.0 || h <= 0.0 {
+                return;
             }
+            let r = self.radius.get().min(w / 2.0);
+            let cols = self.colors.borrow();
+            let selected = self.selected.get();
+            let rect = graphene::Rect::new(0.0, 0.0, w, h);
+            let rounded = gsk::RoundedRect::from_rect(rect, r);
+            s.push_rounded_clip(&rounded);
+            if cols.is_empty() {
+                let t = crate::theme::palette().track;
+                s.append_color(&gdk::RGBA::new(t.0, t.1, t.2, 1.0), &rect);
+            } else {
+                let step = w / cols.len() as f32;
+                for (i, c) in cols.iter().enumerate() {
+                    // Each stripe overlaps the next by a pixel, so no seam shows between them.
+                    s.append_color(&gdk::RGBA::new(c.0, c.1, c.2, 1.0), &graphene::Rect::new(i as f32 * step, 0.0, step + 1.0, h));
+                }
+            }
+            s.pop();
+            // Light filament gets a darker edge so it stays visible on white cards.
+            let dark = adw::StyleManager::default().is_dark();
+            let light = cols.first().is_some_and(|c| crate::fmt::luminance(*c) > 0.6);
+            let edge = if selected {
+                crate::theme::accent_text()
+            } else if light || !dark {
+                gdk::RGBA::new(0.6, 0.62, 0.66, 1.0)
+            } else {
+                gdk::RGBA::new(0.20, 0.21, 0.24, 1.0)
+            };
+            let wd = if selected { 2.5 } else { 1.0 };
+            s.append_border(&rounded, &[wd; 4], &[edge; 4]);
         }
-        cr.restore().ok();
-        // Light filament gets a darker edge so it stays visible on white cards.
-        let light = cols.first().is_some_and(|c| crate::fmt::luminance(*c) > 0.6);
-        let edge = if selected {
-            let a = crate::theme::accent_text();
-            (a.red() as f64, a.green() as f64, a.blue() as f64)
-        } else if light || !dark {
-            (0.6, 0.62, 0.66)
-        } else {
-            (0.20, 0.21, 0.24)
-        };
-        cr.set_source_rgb(edge.0, edge.1, edge.2);
-        cr.set_line_width(if selected { 2.5 } else { 1.0 });
-        path(cr, if selected { 1.25 } else { 0.5 });
-        cr.stroke().ok();
-    });
-    area
+    }
+}
+
+glib::wrapper! {
+    /// A filament swatch: colours side by side in a rounded square, the track tone when none.
+    pub struct Swatch(ObjectSubclass<swatch_imp::Swatch>) @extends gtk::Widget, @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+/// A filament swatch: `colors` (hex) side by side in a rounded square; empty when none.
+pub fn swatch(colors: &[String], size: i32, radius: f64, selected: bool) -> Swatch {
+    use gtk::subclass::prelude::ObjectSubclassIsExt;
+    let sw: Swatch = glib::Object::new();
+    let imp = sw.imp();
+    imp.colors.replace(colors.iter().filter_map(|c| crate::fmt::parse_hex(Some(c))).collect());
+    imp.radius.set(radius as f32);
+    imp.selected.set(selected);
+    sw.set_size_request(size, size);
+    sw.set_valign(gtk::Align::Center);
+    crate::theme::redraw_on_change(&sw);
+    sw
 }
 
 /// The Pulse hero ring (CtrlHeroRing): the print's progress as one ring in the accent, a sweep from the
@@ -582,7 +610,7 @@ pub fn ring(fraction: f64, size: i32, stroke: f64, content: &impl IsA<gtk::Widge
     crate::theme::redraw_on_change(&area);
     // The glow (CtrlHeroRing): the lit arc at 55% (35% in light mode) under the ring, blurred 14 like
     // Compose's blur(14.dp) (glow.rs).
-    let glow = crate::ui::glow::Glow::new(&area, 14.0, move |cr, w, h| {
+    let glow = crate::ui::glow::Glow::new(&crate::ui::flat::Flat::new(&area), 14.0, move |cr, w, h| {
         let sweep = sg.get() * std::f64::consts::TAU;
         if sweep <= 0.0 {
             return;
