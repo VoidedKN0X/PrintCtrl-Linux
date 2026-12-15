@@ -67,7 +67,7 @@ Everything PrintCtrl for Android does, on a Linux phone:
 - **Ctrl Tonal look**, as in PrintCtrl 1.17 for Android: every screen built from deep tones of one
   colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one
   tone above the background with icons in small tiles, the glowing progress ring for a running print,
-  and the floating pill tab bar (see-through in the bar tone; the selected tab on a soft accent pill
+  and the floating pill tab bar (see-through in the bar tone over a blur of what scrolls under it; the selected tab on a soft accent pill
   with its name). System, Light, Dark and Pure black themes. **Colour from wallpaper** (on by default)
   takes the tones from the phone's accent colour, otherwise from PrintCtrl's teal; **Reduce
   transparency** makes the tab bar solid. Switches and tabs tick through feedbackd. System fonts only.
@@ -96,7 +96,7 @@ launcher layers: `python3 -I scripts/make-icon.py <PrintCtrl>/app/src/main/res/ 
 
 Testing hooks: `PRINTCTRL_TEST=1` (a separate instance with its own app id and keyring items),
 `PRINTCTRL_SEED`, `PRINTCTRL_TAB`, `PRINTCTRL_PAGE`, `PRINTCTRL_SCROLL`, `PRINTCTRL_WIDTHS` and
-`PRINTCTRL_EGG=1` (plays the easter egg).
+`PRINTCTRL_EGG=1` (plays the easter egg). In builds with the `testhooks` feature, `PRINTCTRL_TEST_FRAMES=<seconds>` scrolls the open tab's list for 4 s after that many seconds and prints the frame times; `CTRL_BLUR=0` turns the blur off and `CTRL_BLUR_RADIUS=<dp>` changes its radius (44 dp, as on Android).
 
 License: GPL-3.0-only, like PrintCtrl.
 
@@ -112,9 +112,7 @@ NFC), the tablet and foldable layouts' Android window classes (the GTK layout ad
 the Android Keystore/StrongBox (keys live in the keyring instead). **Colour from wallpaper**: Phosh
 offers apps no wallpaper colours (Material You), so PrintCtrl works its tones out from the accent colour
 chosen in the phone's settings (libadwaita's system accent) the same way Android does from its own
-colour. The tab bar's **blur** of what scrolls under it: GTK can't blur behind a widget, so the bar is
-see-through without blur (solid with Reduce transparency); the ring's glow is drawn as soft wide
-strokes. **The app icon** is the Android one on its dark tile: a desktop icon can't switch tiles with
+colour. **The app icon** is the Android one on its dark tile: a desktop icon can't switch tiles with
 the theme, and Phosh has no themed (monochrome) icons. On Android the ntfy app receives
 pushes; here PrintCtrl subscribes to your ntfy server itself. Pictures go to Pictures/PrintCtrl and
 downloads to Downloads/PrintCtrl instead of the gallery, and "share to PrintCtrl" is "open with

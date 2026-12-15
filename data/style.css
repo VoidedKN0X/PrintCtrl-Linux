@@ -200,3 +200,7 @@ row.accent-icon image:first-child { color: var(--ctrl-accent-text); }
 .filter-chips button.selected-chip { background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
 .control-button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-strong); border-color: transparent; }
 .status-dot.dot-ok-text { background: var(--ctrl-ok); }
+/* No blur (Reduce transparency, cairo, slow frames): the solid bar tone (blurbar.rs). */
+.ctrl-tabbar.solid { background: var(--ctrl-highest); }
+/* What the floating bars blur is drawn on the page background, like Haze's backgroundColor. */
+.ctrl-blur-source { background-color: var(--window-bg-color); }

@@ -124,11 +124,15 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar.set_visible(tabs.len() > 1);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
-    overlay.add_overlay(&bar);
+    // The bar floats over the page with the page blurred behind it (blurbar.rs), like Android's Haze.
+    let bar_blur = crate::ui::blurbar::BlurBar::new(&bar, &stack, 999.0, false);
+    bar_blur.set_halign(gtk::Align::Center);
+    bar_blur.set_valign(gtk::Align::End);
+    overlay.add_overlay(&bar_blur);
     if tabs.len() > 1 {
         // Tablets and landscape: the tabs move to the header, the floating bar goes.
         let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
-        wide.add_setter(&bar, "visible", Some(&false.to_value()));
+        wide.add_setter(&bar_blur, "visible", Some(&false.to_value()));
         for h in &headers {
             let top = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).visible(false).build();
             h.set_title_widget(Some(&top));
@@ -209,5 +213,10 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             }
         });
     }
+    // PRINTCTRL_TEST_FRAMES=12 (testhooks builds): after 12 s, scrolls the open tab's list for 4 s and prints
+    // the frame times.
+    #[cfg(feature = "testhooks")]
+    crate::ui::frametest::schedule(&stack, "PRINTCTRL_TEST_FRAMES");
     adw::NavigationPage::builder().title("PrintCtrl").tag("home").child(&overlay).build()
 }
+
