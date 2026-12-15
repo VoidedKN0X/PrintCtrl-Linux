@@ -69,7 +69,7 @@ pub fn scan(win: &Window, title: &str, hint: &str, on_result: impl Fn(Vec<u8>) +
     let done = {
         let (w, p, pipeline, on_result) = (win.clone(), page.clone(), pipeline.clone(), on_result.clone());
         Rc::new(move |data: Vec<u8>| {
-            if let Some(pl) = pipeline.borrow_mut().take() {
+            if let Some(pl) = { let v = pipeline.borrow_mut().take(); v } {
                 let _ = pl.set_state(gst::State::Null);
             }
             w.close_page(&p);
@@ -79,7 +79,7 @@ pub fn scan(win: &Window, title: &str, hint: &str, on_result: impl Fn(Vec<u8>) +
     {
         let pipeline = pipeline.clone();
         page.connect_hidden(move |_| {
-            if let Some(pl) = pipeline.borrow_mut().take() {
+            if let Some(pl) = { let v = pipeline.borrow_mut().take(); v } {
                 let _ = pl.set_state(gst::State::Null);
             }
         });
@@ -208,7 +208,7 @@ pub fn capture(win: &Window, title: &str, on_photo: impl Fn(Vec<u8>) + 'static) 
     {
         let pipeline = pipeline.clone();
         page.connect_hidden(move |_| {
-            if let Some(pl) = pipeline.borrow_mut().take() {
+            if let Some(pl) = { let v = pipeline.borrow_mut().take(); v } {
                 let _ = pl.set_state(gst::State::Null);
             }
         });
@@ -218,7 +218,7 @@ pub fn capture(win: &Window, title: &str, on_photo: impl Fn(Vec<u8>) + 'static) 
         let on_photo = Rc::new(on_photo);
         shutter.connect_clicked(move |_| {
             let Some((width, height, stride, bytes)) = last.borrow().clone() else { return };
-            if let Some(pl) = pipeline.borrow_mut().take() {
+            if let Some(pl) = { let v = pipeline.borrow_mut().take(); v } {
                 let _ = pl.set_state(gst::State::Null);
             }
             let pb = gtk::gdk_pixbuf::Pixbuf::from_bytes(&bytes, gtk::gdk_pixbuf::Colorspace::Rgb, true, 8, width, height, stride as i32);

@@ -251,7 +251,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
                 let reload: Rc<dyn Fn()> = Rc::new({
                     let me = me.clone();
                     move || {
-                        if let Some(l) = me.borrow().clone() {
+                        if let Some(l) = { let v = me.borrow().clone(); v } {
                             l();
                         }
                     }
@@ -274,6 +274,13 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
         })
     };
     me.replace(Some(load.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&holder, move || {
+            c.take();
+        });
+    }
     load();
     // The queue changes on its own (jobs start and finish): refreshed every 20 seconds while on screen.
     {
@@ -317,7 +324,7 @@ pub fn open_review(win: &Window) {
                 let reload: Rc<dyn Fn()> = Rc::new({
                     let me = me.clone();
                     move || {
-                        if let Some(l) = me.borrow().clone() {
+                        if let Some(l) = { let v = me.borrow().clone(); v } {
                             l();
                         }
                     }
@@ -396,6 +403,13 @@ pub fn open_review(win: &Window) {
         })
     };
     me.replace(Some(load.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&holder, move || {
+            c.take();
+        });
+    }
     load();
     let (page, header) = widgets::page(t("Review queue"), &widgets::scroll(&body));
     let l = load.clone();

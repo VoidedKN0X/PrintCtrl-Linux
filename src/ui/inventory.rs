@@ -313,7 +313,7 @@ pub fn open_spool(win: &Window, id: i64) {
                 let reload: Rc<dyn Fn()> = Rc::new({
                     let me = me.clone();
                     move || {
-                        if let Some(l) = me.borrow().clone() {
+                        if let Some(l) = { let v = me.borrow().clone(); v } {
                             l();
                         }
                     }
@@ -333,6 +333,13 @@ pub fn open_spool(win: &Window, id: i64) {
         })
     };
     me.replace(Some(load.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&body, move || {
+            c.take();
+        });
+    }
     load();
     win.push(&page);
 }

@@ -518,7 +518,7 @@ pub fn open_trash(win: &Window) {
                 let reload: Rc<dyn Fn()> = {
                     let me = me.clone();
                     Rc::new(move || {
-                        if let Some(l) = me.borrow().clone() {
+                        if let Some(l) = { let v = me.borrow().clone(); v } {
                             l();
                         }
                     })
@@ -590,6 +590,13 @@ pub fn open_trash(win: &Window) {
         })
     };
     me.replace(Some(load.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&holder, move || {
+            c.take();
+        });
+    }
     {
         let (w, load, count) = (win.clone(), load.clone(), count.clone());
         empty_btn.connect_clicked(move |_| {

@@ -338,7 +338,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
         let b = b.clone();
         let pending: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
         search.connect_search_changed(move |s| {
-            if let Some(p) = pending.borrow_mut().take() {
+            if let Some(p) = { let v = pending.borrow_mut().take(); v } {
                 p.remove();
             }
             let (b, s, p2) = (b.clone(), s.clone(), pending.clone());
@@ -418,7 +418,7 @@ pub fn usage_group(spool: i64, via_spoolman: bool) -> gtk::Widget {
                         let g = Group::new(Some(t("Usage history")));
                         let me2 = me.clone();
                         g.add(&widgets::button_row(t("Couldn't load the usage history. Tap to try again"), Some(&e.message()), None, move || {
-                            if let Some(l) = me2.borrow().clone() {
+                            if let Some(l) = { let v = me2.borrow().clone(); v } {
                                 l();
                             }
                         }));
@@ -453,6 +453,13 @@ pub fn usage_group(spool: i64, via_spoolman: bool) -> gtk::Widget {
         })
     };
     load.replace(Some(l.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = load.clone();
+        crate::ui::release::on_close(&holder, move || {
+            c.take();
+        });
+    }
     if api::client(Kind::Bambuddy).is_some() {
         l();
     }
@@ -609,7 +616,7 @@ pub fn open_spool(win: &Window, id: i64) {
                 let reload: Rc<dyn Fn()> = Rc::new({
                     let me = me.clone();
                     move || {
-                        if let Some(l) = me.borrow().clone() {
+                        if let Some(l) = { let v = me.borrow().clone(); v } {
                             l();
                         }
                     }
@@ -730,6 +737,13 @@ pub fn open_spool(win: &Window, id: i64) {
         })
     };
     me.replace(Some(load.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&body, move || {
+            c.take();
+        });
+    }
     load();
     // Live: weight changes while a print runs show up straight away.
     if let Some(api) = api::client(Kind::Spoolman) {
@@ -872,7 +886,7 @@ pub fn open_add(win: &Window) {
         let pending: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
         let (g2, picked2, w) = (g.clone(), picked.clone(), win.clone());
         search.connect_search_changed(move |s| {
-            if let Some(p) = pending.borrow_mut().take() {
+            if let Some(p) = { let v = pending.borrow_mut().take(); v } {
                 p.remove();
             }
             let q = s.text().trim().to_string();
@@ -1135,7 +1149,7 @@ pub fn open_filaments(win: &Window) {
                             match r {
                                 Ok(()) => {
                                     w4.toast(&f("{a0} deleted from Spoolman.", &[("a0", &name3)]));
-                                    if let Some(l) = me4.borrow().clone() {
+                                    if let Some(l) = { let v = me4.borrow().clone(); v } {
                                         l();
                                     }
                                 }
@@ -1196,7 +1210,7 @@ pub fn open_filaments(win: &Window) {
                                         match rt::run(async move { api::spoolman()?.delete_vendor(id).await }).await {
                                             Ok(()) => {
                                                 w4.toast(&f("{a0} deleted from Spoolman.", &[("a0", &n3)]));
-                                                if let Some(l) = me4.borrow().clone() {
+                                                if let Some(l) = { let v = me4.borrow().clone(); v } {
                                                     l();
                                                 }
                                             }
@@ -1215,6 +1229,13 @@ pub fn open_filaments(win: &Window) {
         })
     };
     me.replace(Some(load.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&stack, move || {
+            c.take();
+        });
+    }
     load();
     let (page, _) = widgets::page(t("Filaments and manufacturers"), &widgets::scroll(&body));
     win.push(&page);
@@ -1279,7 +1300,7 @@ pub fn open_assign(win: &Window, spool: i64) {
                         rt::spawn_local(async move {
                             match rt::run(async move { api::bambuddy()?.unassign_slot(spool).await }).await {
                                 Ok(()) => {
-                                    if let Some(l) = me3.borrow().clone() {
+                                    if let Some(l) = { let v = me3.borrow().clone(); v } {
                                         l();
                                     }
                                 }
@@ -1348,6 +1369,13 @@ pub fn open_assign(win: &Window, spool: i64) {
         })
     };
     me.replace(Some(load.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&holder, move || {
+            c.take();
+        });
+    }
     load();
     win.push(&page);
 }

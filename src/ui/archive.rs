@@ -78,7 +78,7 @@ fn currency(server: Option<String>) -> Option<String> {
 }
 
 fn day(iso: &str) -> String {
-    parse_instant(iso).and_then(|ms| glib::DateTime::from_unix_local(ms / 1000).ok()).and_then(|d| d.format("%e %b %Y").ok()).map(|s| s.trim().to_string()).unwrap_or_default()
+    parse_instant(iso).and_then(|ms| glib::DateTime::from_unix_local(ms / 1000).ok()).map(|d| crate::i18n::format_date(&d, "%e %b %Y")).map(|s| s.trim().to_string()).unwrap_or_default()
 }
 
 fn archive_row(win: &Window, api: &Api, a: &Archive, printers: &HashMap<i64, String>) -> gtk::Widget {
@@ -302,7 +302,7 @@ fn history(win: &Window) -> (gtk::Widget, Rc<History>) {
         let h = h.clone();
         let pending: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
         search.connect_search_changed(move |s| {
-            if let Some(p) = pending.borrow_mut().take() {
+            if let Some(p) = { let v = pending.borrow_mut().take(); v } {
                 p.remove();
             }
             let (h, s, p2) = (h.clone(), s.clone(), pending.clone());
@@ -403,7 +403,7 @@ async fn cost_by_month(api: &Api) -> Vec<(String, f64)> {
         let from = first.format("%Y-%m-%d").map(|s| s.to_string()).unwrap_or_default();
         let to = last.format("%Y-%m-%d").map(|s| s.to_string()).unwrap_or_default();
         let st = api.stats(Some(&from), Some(&to)).await.ok();
-        let label = first.format("%B %Y").map(|s| s.to_string()).unwrap_or_default();
+        let label = crate::i18n::format_date(&first, "%B %Y");
         out.push((label, st.map(|s| s.total_cost + s.total_energy_cost).unwrap_or(0.0)));
     }
     out
@@ -455,7 +455,7 @@ fn tiles(s: &ArchiveStats, cur: Option<&str>) -> gtk::Grid {
 
 fn week_bars(weeks: &[(i64, i64)]) -> gtk::Widget {
     let max = weeks.iter().map(|w| w.1).max().unwrap_or(1).max(1);
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     row.set_homogeneous(true);
     row.add_css_class("ctrl-card");
     row.add_css_class("card-margin");
@@ -465,7 +465,7 @@ fn week_bars(weeks: &[(i64, i64)]) -> gtk::Widget {
         col.append(&gtk::Label::builder().label(count.to_string()).css_classes(["caption", "mono"]).build());
         let bar = gtk::Box::builder().css_classes(["week-bar"]).height_request((80 * count / max).max(2) as i32).build();
         col.append(&bar);
-        let label = glib::DateTime::from_unix_local(start / 1000).ok().and_then(|d| d.format("%e\n%b").ok()).map(|s| s.trim().to_string()).unwrap_or_default();
+        let label = glib::DateTime::from_unix_local(start / 1000).ok().map(|d| crate::i18n::format_date(&d, "%e\n%b")).map(|s| s.trim().to_string()).unwrap_or_default();
         col.append(&gtk::Label::builder().label(label).justify(gtk::Justification::Center).css_classes(["caption", "dim-label"]).build());
         row.append(&col);
     }
@@ -618,7 +618,7 @@ fn edit_dialog(win: &Window, a: &Archive, on_saved: Rc<dyn Fn()>) {
                 let x = gtk::Button::builder().icon_name("window-close-symbolic").tooltip_text(f("Remove tag {a0}", &[("a0", tg)])).css_classes(["flat", "circular"]).build();
                 x.connect_clicked(move |_| {
                     tags2.borrow_mut().retain(|x| *x != tg2);
-                    if let Some(r) = me2.borrow().clone() {
+                    if let Some(r) = { let v = me2.borrow().clone(); v } {
                         r();
                     }
                 });
@@ -635,7 +635,7 @@ fn edit_dialog(win: &Window, a: &Archive, on_saved: Rc<dyn Fn()>) {
                 let (tags2, me2) = (tags.clone(), me.clone());
                 b.connect_clicked(move |_| {
                     tags2.borrow_mut().push(s.clone());
-                    if let Some(r) = me2.borrow().clone() {
+                    if let Some(r) = { let v = me2.borrow().clone(); v } {
                         r();
                     }
                 });
@@ -644,6 +644,13 @@ fn edit_dialog(win: &Window, a: &Archive, on_saved: Rc<dyn Fn()>) {
         })
     };
     me.replace(Some(render.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&body, move || {
+            c.take();
+        });
+    }
     // Bambuddy keeps tags in one comma-separated string, so a comma can't be part of a tag.
     let add: Rc<dyn Fn()> = {
         let (entry, tags, render) = (entry.clone(), tags.clone(), render.clone());
@@ -788,6 +795,12 @@ fn result_group(win: &Window, api: &Api, a: &Archive, reload: Rc<dyn Fn()>) -> g
     };
     let good = gtk::Button::builder().label(t("Good")).css_classes(["pill", "verdict"]).build();
     let bad = gtk::Button::builder().label(t("Failed")).css_classes(["pill", "verdict"]).build();
+    // Long words (German at large text) shorten instead of widening the card past the screen.
+    for b in [&good, &bad] {
+        if let Some(l) = b.child().and_downcast::<gtk::Label>() {
+            l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        }
+    }
     let current = a.user_verdict.clone();
     if current.as_deref() == Some("good") {
         good.add_css_class("selected-good");
@@ -1016,7 +1029,7 @@ pub fn open_detail(win: &Window, id: i64) {
                 let reload: Rc<dyn Fn()> = Rc::new({
                     let me = me.clone();
                     move || {
-                        if let Some(l) = me.borrow().clone() {
+                        if let Some(l) = { let v = me.borrow().clone(); v } {
                             l();
                         }
                     }
@@ -1165,6 +1178,13 @@ pub fn open_detail(win: &Window, id: i64) {
         })
     };
     me.replace(Some(load.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&body, move || {
+            c.take();
+        });
+    }
     load();
     win.push(&page);
 }
@@ -1238,7 +1258,7 @@ pub fn open_timelapse(win: &Window, id: i64) {
         controls.set_margin_start(12);
         controls.set_margin_end(12);
         controls.set_margin_bottom(12);
-        let play = gtk::Button::builder().icon_name("media-playback-pause-symbolic").css_classes(["circular"]).build();
+        let play = gtk::Button::builder().icon_name("media-playback-pause-symbolic").tooltip_text(t("Pause")).css_classes(["circular"]).build();
         let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.01);
         scale.set_hexpand(true);
         controls.append(&play);
@@ -1252,6 +1272,7 @@ pub fn open_timelapse(win: &Window, id: i64) {
                 playing.set(on);
                 let _ = pb.set_state(if on { gst::State::Playing } else { gst::State::Paused });
                 b.set_icon_name(if on { "media-playback-pause-symbolic" } else { "media-playback-start-symbolic" });
+                b.set_tooltip_text(Some(if on { t("Pause") } else { t("Play") }));
             });
         }
         let seeking = Rc::new(Cell::new(false));

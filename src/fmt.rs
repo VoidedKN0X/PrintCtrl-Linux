@@ -51,7 +51,7 @@ fn clock_of(d: &glib::DateTime) -> String {
 }
 
 fn weekday_day_month(d: &glib::DateTime) -> String {
-    d.format("%a %e %b").map(|s| s.split_whitespace().collect::<Vec<_>>().join(" ")).unwrap_or_default()
+    crate::i18n::format_date(d, "%a %e %b").split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// The clock time, with the day when it isn't today: "14:05", "tomorrow 14:05", "Mon 3 Nov 14:05".
@@ -79,7 +79,7 @@ pub fn at(ms: i64) -> String {
 
 /// "12 Mar 2026".
 pub fn date(ms: i64) -> String {
-    local_ms(ms).and_then(|d| d.format("%e %b %Y").ok()).map(|s| s.trim().to_string()).unwrap_or_default()
+    local_ms(ms).map(|d| crate::i18n::format_date(&d, "%e %b %Y")).map(|s| s.trim().to_string()).unwrap_or_default()
 }
 
 pub fn server_date(text: &str) -> String {

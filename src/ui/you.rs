@@ -26,7 +26,6 @@ pub fn open(win: &Window) {
     fill();
     servers::watch(&holder, fill);
     let (page, _) = widgets::page(t("You"), &widgets::scroll(&holder));
-    page.set_tag(Some("you"));
     win.push(&page);
 }
 

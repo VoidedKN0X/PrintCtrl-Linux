@@ -4,7 +4,7 @@
 /* Shapes: cards and grouped lists 28 (Island), hero 28, controls 14, fields 16, dialogs 30, menus 16. */
 .card, list.boxed-list, .boxed-list { border-radius: 28px; background: var(--card-bg-color); border: none; box-shadow: none; }
 list.boxed-list > row { border-color: var(--ctrl-divider); }
-button:not(.circular):not(.flat):not(.pill):not(.ctrl-tab):not(.pin-key) { border-radius: 14px; }
+button:not(.circular):not(.flat):not(.pill):not(.ctrl-tab):not(.pin-key):not(.camera-button):not(.card-button):not(.control-button):not(.cta):not(.jog-button):not(.square-button) { border-radius: 14px; }
 entry, .entry, textview.ctrl-text { border-radius: 16px; }
 .dim-label, .caption-muted { color: var(--ctrl-muted); opacity: 1; }
 /* Row icons in small rounded tiles (GroupRow: 36, corners 12, icon 18, in the text colour). */
@@ -22,7 +22,7 @@ popover > contents { border-radius: 16px; box-shadow: none; border: 1px solid va
 /* Main buttons (CtrlButton): the strong accent tone, fully round. */
 button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
 
-/* The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs, 60 tall, in the bar tone (42%
+/* The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs (an icon tab 48 wide: 20 + 14 on each side), 60 tall, in the bar tone (42%
    see-through, solid with "Reduce transparency") with a thin edge and a soft shadow. */
 .ctrl-tabbar {
   margin: 0 20px 28px 20px;
@@ -33,7 +33,7 @@ button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-s
   border: 1px solid var(--ctrl-bar-edge);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
-.ctrl-tab { min-width: 48px; min-height: 48px; padding: 0 14px; margin: 6px 0; border-radius: 999px; background: transparent; color: var(--ctrl-muted); box-shadow: none; transition: background 200ms, color 200ms; }
+.ctrl-tab { min-width: 20px; min-height: 48px; padding: 0 14px; margin: 6px 0; border-radius: 999px; background: transparent; color: var(--ctrl-muted); box-shadow: none; transition: background 200ms, color 200ms; }
 .ctrl-tab.selected { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); padding: 0 18px; }
 .ctrl-tab-label { font-weight: 600; font-size: 10.5pt; }
 

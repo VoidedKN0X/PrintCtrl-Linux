@@ -668,7 +668,7 @@ fn tray_tile(tray: &AmsTray, label: &str, loaded: bool, linked: Option<&str>) ->
         col.append(&gtk::Label::builder().label(t("In use").to_uppercase()).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["tray-in-use"]).build());
     }
     if let Some(l) = linked {
-        col.append(&gtk::Label::builder().label(l).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).max_width_chars(10).css_classes(["caption"]).build());
+        col.append(&gtk::Label::builder().label(l).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).max_width_chars(10).css_classes(["caption"]).build());
     }
     col
 }
@@ -1127,14 +1127,15 @@ fn motion(pg: &Rc<Page>) -> gtk::Widget {
         flow.insert(&b, -1);
     }
     col.append(&flow);
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    // Wraps (long words in German at large text) instead of widening the card past the screen.
+    let row = widgets::flow();
     let home = gtk::Button::builder().label(t("Home")).css_classes(["jog-button"]).build();
     let w = pg.win.clone();
     home.connect_clicked(move |_| {
         let w2 = w.clone();
         widgets::confirm(&w, t("Home all axes?"), Some(t("The print head and bed move to their home positions. Make sure nothing is in the way.")), t("Home"), false, move || act(&w2, move |api| async move { api.home_axes(id).await }));
     });
-    row.append(&home);
+    row.insert(&home, -1);
     for (label, sign) in [(t("Extrude"), 1.0), (t("Retract"), -1.0)] {
         let b = gtk::Button::builder().label(label).css_classes(["jog-button"]).build();
         let (w, st) = (pg.win.clone(), step.clone());
@@ -1142,7 +1143,7 @@ fn motion(pg: &Rc<Page>) -> gtk::Widget {
             let mm = st.get().min(50.0) * sign;
             act(&w, move |api| async move { api.jog_extruder(id, mm).await });
         });
-        row.append(&b);
+        row.insert(&b, -1);
     }
     col.append(&row);
     g.root.insert_child_after(&col, g.root.first_child().as_ref());
@@ -1297,7 +1298,7 @@ fn maintenance(pg: &Rc<Page>, holder: &gtk::Box) {
                             rt::spawn_local(async move {
                                 match rt::run(async move { api::bambuddy()?.perform_maintenance(mid).await }).await {
                                     Ok(()) => {
-                                        if let Some(l) = me4.borrow().clone() {
+                                        if let Some(l) = { let v = me4.borrow().clone(); v } {
                                             l();
                                         }
                                     }
@@ -1316,6 +1317,13 @@ fn maintenance(pg: &Rc<Page>, holder: &gtk::Box) {
         })
     };
     me.replace(Some(load.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&holder, move || {
+            c.take();
+        });
+    }
     load();
 }
 
@@ -1573,7 +1581,7 @@ fn drying_row(pg: &Rc<Page>, unit: &AmsUnit, s: &PrinterStatus) -> gtk::Widget {
                             if let Err(e) = rt::run(async move { api::bambuddy()?.cancel_scheduled_drying(did).await }).await {
                                 w3.toast(&e.message());
                             }
-                            if let Some(l) = ls3.borrow().clone() {
+                            if let Some(l) = { let v = ls3.borrow().clone(); v } {
                                 l();
                             }
                         });
@@ -1585,6 +1593,13 @@ fn drying_row(pg: &Rc<Page>, unit: &AmsUnit, s: &PrinterStatus) -> gtk::Widget {
         })
     };
     load_sched.replace(Some(ls.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = load_sched.clone();
+        crate::ui::release::on_close(&scheduled, move || {
+            c.take();
+        });
+    }
     ls();
     if unit.drying() {
         button.set_label(t("Stop drying"));
@@ -1800,7 +1815,7 @@ pub fn open_files(win: &Window, id: i64) {
                     let cur = path.borrow().clone();
                     let parent = cur.trim_end_matches('/').rsplit_once('/').map(|(a, _)| a.to_string()).filter(|a| !a.is_empty()).unwrap_or_else(|| "/".into());
                     path.replace(parent);
-                    if let Some(l) = me.borrow().clone() {
+                    if let Some(l) = { let v = me.borrow().clone(); v } {
                         l();
                     }
                 }));
@@ -1823,7 +1838,7 @@ pub fn open_files(win: &Window, id: i64) {
                         let msg = if e.is_forbidden() { t("Reading the printer's card needs \"Control Printer\" on the API key. Turn it on for the key in Bambuddy (Settings › API Keys).").to_string() } else { e.message() };
                         let me2 = me.clone();
                         holder.append(&widgets::empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), Some(&msg), t("Retry"), move || {
-                            if let Some(l) = me2.borrow().clone() {
+                            if let Some(l) = { let v = me2.borrow().clone(); v } {
                                 l();
                             }
                         }));
@@ -1856,7 +1871,7 @@ pub fn open_files(win: &Window, id: i64) {
                                 let (path, me, fp) = (path.clone(), me.clone(), file.path.clone());
                                 g.add(&widgets::nav_row(&file.name, None, Some(icon), move || {
                                     path.replace(fp.clone());
-                                    if let Some(l) = me.borrow().clone() {
+                                    if let Some(l) = { let v = me.borrow().clone(); v } {
                                         l();
                                     }
                                 }));
@@ -1877,7 +1892,7 @@ pub fn open_files(win: &Window, id: i64) {
                                     rt::spawn_local(async move {
                                         match rt::run(async move { api::bambuddy()?.delete_printer_file(id, &fp).await }).await {
                                             Ok(()) => {
-                                                if let Some(l) = me4.borrow().clone() {
+                                                if let Some(l) = { let v = me4.borrow().clone(); v } {
                                                     l();
                                                 }
                                             }
@@ -1900,6 +1915,13 @@ pub fn open_files(win: &Window, id: i64) {
         })
     };
     me.replace(Some(load.clone()));
+    // It holds itself: let go once the screen is closed (release.rs).
+    {
+        let c = me.clone();
+        crate::ui::release::on_close(&holder, move || {
+            c.take();
+        });
+    }
     load();
     let (page, _) = widgets::page(f("SD card {a0}", &[("a0", &name)]).trim(), &widgets::scroll(&body));
     win.push(&page);

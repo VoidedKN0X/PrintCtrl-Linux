@@ -26,3 +26,13 @@ Testing hooks: `PRINTCTRL_TEST=1` (a separate instance with its own app id and k
 `PRINTCTRL_EGG=1` (plays the easter egg). In builds with the `testhooks` feature, `PRINTCTRL_TEST_FRAMES=<seconds>` scrolls the open tab's list for 4 s after that many seconds and prints the frame times; `CTRL_BLUR=0` turns the blur off and `CTRL_BLUR_RADIUS=<dp>` changes its radius (44 dp, as on Android).
 
 `CTRL_FONT_SCALE=1.25` (testhooks) scales every text like the phone's text size setting, to check layouts.
+
+### Long runs and large text (test builds)
+
+`PRINTCTRL_TEST_SOAK=5` goes back to the first screen and opens the next screen every 5 s, round and round
+(`PRINTCTRL_TEST_SOAK_ONLY=a,b` only those steps; `blank` is a plain page to compare with), to watch memory,
+threads and file descriptors over 10 minutes. `PRINTCTRL_TEST_FONT=1.25` or `CTRL_FONT_SCALE=1.25` scales text
+like the system's text size and prints `TEST overflow` lines for anything wider than the window.
+`CTRL_TEST_RELEASE=1` reports whether closed screens are freed (release.rs; `=0` keeps their handlers).
+`PRINTCTRL_TEST_CLOSE=<secs>` closes the window after that long (to measure the app hidden or quitting).
+Run these in a private headless phoc (WLR_BACKENDS=headless, temp HOME/XDG, private D-Bus, throwaway keyring).

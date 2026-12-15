@@ -53,7 +53,8 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
     for (name, title, icon_name) in tabs {
         let img = gtk::Image::from_icon_name(icon_name);
         img.set_pixel_size(20);
-        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        // Shortens rather than pushing the bar past the screen with large text (Android: maxLines 1).
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
         let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         inner.set_halign(gtk::Align::Center);
         inner.append(&img);
@@ -216,8 +217,19 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     // PRINTCTRL_TEST_FRAMES=12 (testhooks builds): after 12 s, scrolls the open tab's list for 4 s and prints
     // the frame times.
     #[cfg(feature = "testhooks")]
-    #[cfg(feature = "testhooks")]
     crate::ui::frametest::schedule(&stack, "PRINTCTRL_TEST_FRAMES");
+    // PRINTCTRL_TEST_SOAK=<secs> (test builds): every few seconds the next tab or screen, for long runs.
+    #[cfg(feature = "testhooks")]
+    {
+        let steps = ["printers", "queue", "archive", "spools", "printer/1", "camera/1", "files/1", "charts/1", "kprofiles/1", "spool/1", "add-spool", "filaments", "library", "trash", "review", "send/1", "archive-detail/1", "stats", "projects", "project/1", "you", "settings", "notifications", "printer/2"]
+            .into_iter()
+            .map(|t| {
+                let w = win.clone();
+                (t, std::rc::Rc::new(move || crate::ui::open_target(&w, t)) as std::rc::Rc<dyn Fn()>)
+            })
+            .collect();
+        crate::ui::soak::start(win.widget(), "PRINTCTRL_TEST_SOAK", "PRINTCTRL_TEST_FONT", steps);
+    }
     adw::NavigationPage::builder().title("PrintCtrl").tag("home").child(&overlay).build()
 }
 

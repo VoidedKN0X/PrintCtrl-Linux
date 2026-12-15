@@ -13,6 +13,7 @@
 "Firmware {a0}": "Firmware {a0}",
 "ID {a0}": "ID {a0}",
 "K {a0}": "K {a0}",
+"Keeps PrintCtrl running after you close it, and starts it when you log in": "Houdt PrintCtrl actief nadat je het sluit en start het wanneer je inlogt",
 "Manage Archives": "Manage Archives",
 "Manage Library": "Manage Library",
 "New address": "Nieuw adres",
@@ -20,9 +21,12 @@
 "No camera found. Open a picture of the code instead.": "Geen camera gevonden. Open in plaats daarvan een afbeelding van de code.",
 "Not possible on Phosh": "Niet mogelijk op Phosh",
 "Not running in the background": "Draait niet op de achtergrond",
+"Off: PrintCtrl stops when you close it and doesn't start when you log in. No alerts, progress notification or drying timers while it's closed.": "Uit: PrintCtrl stopt wanneer je het sluit en start niet wanneer je inlogt. Geen meldingen, voortgangsmelding of droogtimers terwijl het gesloten is.",
 "Open a picture of the code": "Open een afbeelding van de code",
+"Play": "Afspelen",
 "PrintCtrl checks your printers itself in the background, so it keeps running with the window closed while alerts are on or a print is followed, and starts when you log in.": "PrintCtrl controleert je printers zelf op de achtergrond, dus het blijft draaien met het venster dicht zolang meldingen aan staan of een print gevolgd wordt, en start wanneer je inlogt.",
 "PrintCtrl is locked. Unlock it and try again.": "PrintCtrl is vergrendeld. Ontgrendel het en probeer opnieuw.",
+"Run in the background": "Op de achtergrond draaien",
 "Saving {a0}…": "{a0} opslaan…",
 "Send a test notification": "Testmelding sturen",
 "Sent. It should appear in a few seconds.": "Verstuurd. Hij zou binnen een paar seconden moeten verschijnen.",
@@ -43,8 +47,5 @@
 "{a0} mm": "{a0} mm",
 "{a0} {a1}": "{a0} {a1}",
 "{a0} · {a1}": "{a0} · {a1}",
-"{a0} · {a1}%": "{a0} · {a1}%",
-"Run in the background": "Op de achtergrond draaien",
-"Keeps PrintCtrl running after you close it, and starts it when you log in": "Houdt PrintCtrl actief nadat je het sluit en start het wanneer je inlogt",
-"Off: PrintCtrl stops when you close it and doesn't start when you log in. No alerts, progress notification or drying timers while it's closed.": "Uit: PrintCtrl stopt wanneer je het sluit en start niet wanneer je inlogt. Geen meldingen, voortgangsmelding of droogtimers terwijl het gesloten is."
+"{a0} · {a1}%": "{a0} · {a1}%"
 }

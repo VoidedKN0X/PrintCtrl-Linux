@@ -27,7 +27,6 @@ pub fn open(win: &Window) {
     };
     fill();
     let (page, _) = widgets::page(t("Settings"), &widgets::scroll(&holder));
-    page.set_tag(Some("settings"));
     // The lock may have been turned on or off on a PIN screen: show it as it is now.
     let f2 = fill.clone();
     page.connect_showing(move |_| f2());

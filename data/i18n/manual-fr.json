@@ -13,6 +13,7 @@
 "Firmware {a0}": "Firmware {a0}",
 "ID {a0}": "ID {a0}",
 "K {a0}": "K {a0}",
+"Keeps PrintCtrl running after you close it, and starts it when you log in": "Garde PrintCtrl actif après sa fermeture et le lance à la connexion",
 "Manage Archives": "Manage Archives",
 "Manage Library": "Manage Library",
 "New address": "Nouvelle adresse",
@@ -20,9 +21,12 @@
 "No camera found. Open a picture of the code instead.": "Aucune caméra trouvée. Ouvrez plutôt une image du code.",
 "Not possible on Phosh": "Impossible sous Phosh",
 "Not running in the background": "Ne tourne pas en arrière-plan",
+"Off: PrintCtrl stops when you close it and doesn't start when you log in. No alerts, progress notification or drying timers while it's closed.": "Désactivé : PrintCtrl s'arrête quand vous le fermez et ne se lance pas à la connexion. Aucune alerte, notification de progression ni minuterie de séchage lorsqu'il est fermé.",
 "Open a picture of the code": "Ouvrir une image du code",
+"Play": "Lecture",
 "PrintCtrl checks your printers itself in the background, so it keeps running with the window closed while alerts are on or a print is followed, and starts when you log in.": "PrintCtrl vérifie lui-même vos imprimantes en arrière-plan : il continue de tourner fenêtre fermée tant que les alertes sont activées ou qu'une impression est suivie, et démarre à votre connexion.",
 "PrintCtrl is locked. Unlock it and try again.": "PrintCtrl est verrouillé. Déverrouillez-le et réessayez.",
+"Run in the background": "Exécuter en arrière-plan",
 "Saving {a0}…": "Enregistrement de {a0}…",
 "Send a test notification": "Envoyer une notification de test",
 "Sent. It should appear in a few seconds.": "Envoyée. Elle devrait apparaître dans quelques secondes.",
@@ -43,8 +47,5 @@
 "{a0} mm": "{a0} mm",
 "{a0} {a1}": "{a0} {a1}",
 "{a0} · {a1}": "{a0} · {a1}",
-"{a0} · {a1}%": "{a0} · {a1}%",
-"Run in the background": "Exécuter en arrière-plan",
-"Keeps PrintCtrl running after you close it, and starts it when you log in": "Garde PrintCtrl actif après sa fermeture et le lance à la connexion",
-"Off: PrintCtrl stops when you close it and doesn't start when you log in. No alerts, progress notification or drying timers while it's closed.": "Désactivé : PrintCtrl s'arrête quand vous le fermez et ne se lance pas à la connexion. Aucune alerte, notification de progression ni minuterie de séchage lorsqu'il est fermé."
+"{a0} · {a1}%": "{a0} · {a1}%"
 }

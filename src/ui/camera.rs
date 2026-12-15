@@ -29,7 +29,7 @@ struct Entry {
     users: u32,
     task: Option<rt::TaskGuard>,
     stopper: Option<glib::SourceId>,
-    watchers: Vec<(glib::WeakRef<gtk::Widget>, Rc<dyn Fn()>)>,
+    watchers: Vec<(glib::WeakRef<gtk::Widget>, std::rc::Weak<dyn Fn()>)>,
 }
 
 thread_local! {
@@ -46,8 +46,8 @@ fn notify(id: i64) {
     let fs: Vec<Rc<dyn Fn()>> = STREAMS.with(|s| {
         let mut s = s.borrow_mut();
         let Some(e) = s.get_mut(&id) else { return vec![] };
-        e.watchers.retain(|(w, _)| w.upgrade().is_some());
-        e.watchers.iter().map(|(_, f)| f.clone()).collect()
+        e.watchers.retain(|(w, f)| w.upgrade().is_some() && f.strong_count() > 0);
+        e.watchers.iter().filter_map(|(_, f)| f.upgrade()).collect()
     });
     for f in fs {
         f();
@@ -186,7 +186,7 @@ fn run(id: i64) {
 
 fn watch(id: i64, owner: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
     let w = owner.upcast_ref::<gtk::Widget>().downgrade();
-    STREAMS.with(|s| s.borrow_mut().entry(id).or_default().watchers.push((w, Rc::new(f))));
+    STREAMS.with(|s| s.borrow_mut().entry(id).or_default().watchers.push((w, crate::ui::release::tie(owner, std::rc::Rc::new(f) as std::rc::Rc<dyn Fn()>))));
 }
 
 fn snapshot(id: i64) -> (Option<gdk::Texture>, bool, Option<String>, Option<Rc<Vec<u8>>>) {
