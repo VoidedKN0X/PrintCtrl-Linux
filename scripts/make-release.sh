@@ -8,7 +8,7 @@ sh scripts/build-phone.sh --release
 R=target/release-pkg/PrintCtrl-Linux-$V-aarch64-alpine
 rm -rf "$R"; mkdir -p "$R"
 cp target/aarch64-unknown-linux-musl/release/printctrl "$R/"
-cp data/com.vknxworks.PrintCtrl.desktop data/icons/com.vknxworks.PrintCtrl.png LICENSE "$R/"
+cp data/com.vknxworks.PrintCtrl.desktop data/com.vknxworks.PrintCtrl.metainfo.xml data/icons/com.vknxworks.PrintCtrl.png LICENSE "$R/"
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs PrintCtrl for the current user (no root). Run on the phone:  sh install.sh
