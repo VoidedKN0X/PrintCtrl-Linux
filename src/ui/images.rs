@@ -60,8 +60,12 @@ pub fn load(api: &Api, url: url::Url, key: &str, pic: &gtk::Picture, fallback: O
     show(pic, fallback, None);
     let (api, weak, fb) = (api.clone(), pic.downgrade(), fallback.map(|f| f.downgrade()));
     rt::spawn_local(async move {
-        let bytes = rt::run(async move { api.bytes(&url, api::MAX_IMAGE_BYTES).await.ok() }).await;
-        let tex = bytes.as_deref().and_then(texture_from);
+        // Decoded on the worker thread too, so a scroll past new pictures never waits for one.
+        let tex = rt::run(async move {
+            let bytes = api.bytes(&url, api::MAX_IMAGE_BYTES).await.ok()?;
+            tokio::task::spawn_blocking(move || texture_from(&bytes)).await.ok().flatten()
+        })
+        .await;
         store(&cache_key, tex.clone());
         if let Some(p) = weak.upgrade() {
             let fb = fb.and_then(|f| f.upgrade());

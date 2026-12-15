@@ -157,8 +157,8 @@ textview.console-text, textview.console-text text { font-family: monospace; font
 .hms-card.hms-error { background: color-mix(in srgb, var(--error-color) 8%, transparent); border: 1px solid color-mix(in srgb, var(--error-color) 35%, transparent); }
 .hms-card.hms-warning { background: color-mix(in srgb, var(--ctrl-warning) 8%, transparent); border: 1px solid color-mix(in srgb, var(--ctrl-warning) 35%, transparent); }
 .hms-card.hms-notice { background: color-mix(in srgb, var(--ctrl-muted) 8%, transparent); border: 1px solid color-mix(in srgb, var(--ctrl-muted) 35%, transparent); }
-.camera-frame { background: #000000; border-radius: 28px; }
-.camera-full { background: #000000; }
+.camera-frame { background: #000000; border-radius: 28px; color: rgba(255,255,255,0.8); }
+.camera-full { background: #000000; color: rgba(255,255,255,0.8); }
 .camera-badge { padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #ffffff; font-size: 8.25pt; font-weight: 600; }
 .camera-button { background: rgba(0,0,0,0.5); color: #ffffff; border-radius: 14px; min-width: 40px; min-height: 40px; }
 .control-button { min-height: 48px; padding: 6px 12px; border-radius: 999px; background: var(--card-bg-color); border: none; }
@@ -205,3 +205,5 @@ row.accent-icon image:first-child { color: var(--ctrl-accent-text); }
 .ctrl-tabbar.solid { background: var(--ctrl-highest); }
 /* What the floating bars blur is drawn on the page background, like Haze's backgroundColor. */
 .ctrl-blur-source { background-color: var(--window-bg-color); }
+/* Toasts over the floating tab bar's height while the tabs show. */
+toastoverlay.above-bar > toast { margin-bottom: 84px; }
