@@ -25,7 +25,7 @@ button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-s
 /* The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs (an icon tab 48 wide: 20 + 14 on each side), 60 tall, in the bar tone (42%
    see-through, solid with "Reduce transparency") with a thin edge and a soft shadow. */
 .ctrl-tabbar {
-  margin: 0 20px 28px 20px;
+  margin: 0 20px 12px 20px;
   padding: 0 6px;
   min-height: 60px;
   border-radius: 999px;
@@ -206,4 +206,4 @@ row.accent-icon image:first-child { color: var(--ctrl-accent-text); }
 /* What the floating bars blur is drawn on the page background, like Haze's backgroundColor. */
 .ctrl-blur-source { background-color: var(--window-bg-color); }
 /* Toasts over the floating tab bar's height while the tabs show. */
-toastoverlay.above-bar > toast { margin-bottom: 84px; }
+toastoverlay.above-bar > toast { margin-bottom: 68px; }
