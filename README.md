@@ -9,6 +9,10 @@ Linux phones (postmarketOS/Alpine, Phosh). Written in Rust against the Bambuddy 
 with the Ctrl series look of the Android app. No Android runtime, no emulation, no web view.
 PrintCtrl talks only to your servers, never to the printers directly, and has no telemetry.
 
+## Screenshots
+
+<p><img src="data/screenshots/1-printers.png" width="200" alt="Your printers at a glance"> <img src="data/screenshots/2-archive.png" width="200" alt="The print archive"> <img src="data/screenshots/3-spools.png" width="200" alt="Spools from Spoolman"></p>
+
 ## Install on your phone (postmarketOS / Alpine, aarch64)
 
 **With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:

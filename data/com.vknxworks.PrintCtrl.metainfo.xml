@@ -21,6 +21,24 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.PrintCtrl.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Your printers at a glance</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/PrintCtrl-Linux/main/data/screenshots/1-printers.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The print archive</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/PrintCtrl-Linux/main/data/screenshots/2-archive.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Spools from Spoolman</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/PrintCtrl-Linux/main/data/screenshots/3-spools.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Statistics</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/PrintCtrl-Linux/main/data/screenshots/4-statistics.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/VoidedKN0X/PrintCtrl-Linux</url>
   <url type="bugtracker">https://github.com/VoidedKN0X/PrintCtrl-Linux/issues</url>
   <url type="vcs-browser">https://github.com/VoidedKN0X/PrintCtrl-Linux</url>
