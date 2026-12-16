@@ -910,5 +910,6 @@
 "{a0}: print failed": "{a0}: print mislukt",
 "{a0}: {a1} finished drying": "{a0}: {a1} is klaar met drogen",
 "{a0}: {a1} stopped drying": "{a0}: {a1} is gestopt met drogen",
-"{a0}× printed": "{a0}× geprint"
+"{a0}× printed": "{a0}× geprint",
+"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Gewone HTTP is alleen toegestaan voor adressen op je eigen netwerk of VPN. Gebruik https:// voor deze server."
 }

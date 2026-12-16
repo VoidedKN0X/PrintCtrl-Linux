@@ -910,5 +910,6 @@
 "{a0}: print failed": "{a0} : l'impression a échoué",
 "{a0}: {a1} finished drying": "{a0} : {a1} a fini de sécher",
 "{a0}: {a1} stopped drying": "{a0} : {a1} a arrêté le séchage",
-"{a0}× printed": "Imprimé {a0}×"
+"{a0}× printed": "Imprimé {a0}×",
+"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Le HTTP non chiffré n'est autorisé que pour les adresses de votre propre réseau ou VPN. Utilisez https:// pour ce serveur."
 }

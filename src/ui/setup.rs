@@ -272,6 +272,11 @@ fn attempt(c: &Rc<Ctx>) {
     let mut urls = vec![];
     for t2 in &typed {
         match servers::normalize(t2) {
+            // A new address over plain HTTP only on your own network or VPN (a saved one stays).
+            Some(u) if crate::nethost::public_plain_http(&u) && !c.existing.as_ref().is_some_and(|s| s.addresses.contains(&u)) => {
+                show_error(c, t(crate::nethost::REFUSED));
+                return;
+            }
             Some(u) => urls.push(u),
             None => {
                 show_error(c, &f("\"{a0}\" isn't a valid address.", &[("a0", t2)]));
