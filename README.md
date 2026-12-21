@@ -1,6 +1,6 @@
 # PrintCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/PrintCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/PrintCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/PrintCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/PrintCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/PrintCtrl-Linux?label=release)](https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A native GTK4/libadwaita version of [PrintCtrl](https://github.com/VoidedKN0X/PrintCtrl), the
 companion app for self-hosted [Bambuddy](https://github.com/maziggy/bambuddy) (Bambu Lab print
@@ -12,32 +12,6 @@ PrintCtrl talks only to your servers, never to the printers directly, and has no
 ## Screenshots
 
 <p><img src="data/screenshots/1-printers.png" width="200" alt="Your printers at a glance"> <img src="data/screenshots/2-archive.png" width="200" alt="The print archive"> <img src="data/screenshots/3-spools.png" width="200" alt="Spools from Spoolman"></p>
-
-## Install on your phone (postmarketOS / Alpine, aarch64)
-
-**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
-
-```sh
-sudo apk add printctrl
-```
-
-It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
-
-**Or by hand, from a release:**
-
-Download `PrintCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
-[latest release](https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/latest), then on the phone:
-
-```sh
-sudo apk add gtk4.0 libadwaita gnome-keyring gst-plugins-base gst-plugins-good gst-plugins-rs-gtk4 gst-plugin-pipewire gst-libav
-tar xzf PrintCtrl-Linux-*-aarch64-alpine.tar.gz && cd PrintCtrl-Linux-*-aarch64-alpine
-sh install.sh
-```
-
-Open PrintCtrl and pick **Bambuddy** or **Spoolman** (either one is enough; add the other later from
-the You page). For Bambuddy, create an API key under Settings › API Keys (turn on Read Status, and
-Control Printer to pause, resume and stop prints) and scan the QR code Bambuddy shows, or type the
-address and key. Fingerprint unlock needs `fprintd`.
 
 ## Features
 
@@ -96,6 +70,75 @@ Everything PrintCtrl for Android does, on a Linux phone:
 Under Settings › Notifications pick **Instantly, through ntfy**, enter your ntfy server, and copy
 the push address PrintCtrl shows into a webhook notification provider in Bambuddy. PrintCtrl listens
 on its own random topic; nothing goes through any other service.
+
+## Install on your phone (postmarketOS / Alpine, aarch64)
+
+**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
+
+```sh
+sudo apk add printctrl
+```
+
+It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
+
+**Or by hand, from a release:**
+
+Download `PrintCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
+[latest release](https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/latest), then on the phone:
+
+```sh
+sudo apk add gtk4.0 libadwaita gnome-keyring gst-plugins-base gst-plugins-good gst-plugins-rs-gtk4 gst-plugin-pipewire gst-libav
+tar xzf PrintCtrl-Linux-*-aarch64-alpine.tar.gz && cd PrintCtrl-Linux-*-aarch64-alpine
+sh install.sh
+```
+
+Open PrintCtrl and pick **Bambuddy** or **Spoolman** (either one is enough; add the other later from
+the You page). For Bambuddy, create an API key under Settings › API Keys (turn on Read Status, and
+Control Printer to pause, resume and stop prints) and scan the QR code Bambuddy shows, or type the
+address and key. Fingerprint unlock needs `fprintd`.
+
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum PrintCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify PrintCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/PrintCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## Privacy
+
+PrintCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/PrintCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
+## Not possible on Phosh
+
+**Hide in screenshots** and **Hide in recent apps** (apps can't hide
+themselves from screenshots or the app switcher there; the switches are kept for exported settings
+files), hiding other apps' floating windows over confirmations, the Android battery-optimisation
+and ColorOS background advice (Linux has no per-app battery limits; PrintCtrl keeps running in the
+background instead), Live Updates, notification channels and the notification permission prompt,
+hiding names on the lock screen as Android decides it (PrintCtrl hides printer and job names in
+notifications while the app lock is on), confirming "Forgot PIN?" with the phone's screen lock,
+**NFC spool tags** (no NFC stack for apps on Phosh; the tag buttons are hidden as on phones without
+NFC), the tablet and foldable layouts' Android window classes (the GTK layout adapts by itself), and
+the Android Keystore/StrongBox (keys live in the keyring instead). **Colour from wallpaper**: Phosh
+offers apps no wallpaper colours (Material You), so PrintCtrl works its tones out from the accent colour
+chosen in the phone's settings (libadwaita's system accent) the same way Android does from its own
+colour. **The app icon** is the Android one on its dark tile: a desktop icon can't switch tiles with
+the theme, and Phosh has no themed (monochrome) icons. On Android the ntfy app receives
+pushes; here PrintCtrl subscribes to your ntfy server itself. Pictures go to Pictures/PrintCtrl and
+downloads to Downloads/PrintCtrl instead of the gallery, and "share to PrintCtrl" is "open with
+PrintCtrl".
+
+## Development
+
+Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## The Ctrl series
 
@@ -156,41 +199,6 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
 
-## Built by GitHub
-
-**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
-from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
-builds has no secrets and the job that publishes runs none of the app's code.
-
-**Check a download.** Compare `sha256sum PrintCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
-the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify PrintCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/PrintCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
-(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
-
 ## License
 
 GPL-3.0-only, like PrintCtrl.
-
-## Not possible on Phosh
-
-**Hide in screenshots** and **Hide in recent apps** (apps can't hide
-themselves from screenshots or the app switcher there; the switches are kept for exported settings
-files), hiding other apps' floating windows over confirmations, the Android battery-optimisation
-and ColorOS background advice (Linux has no per-app battery limits; PrintCtrl keeps running in the
-background instead), Live Updates, notification channels and the notification permission prompt,
-hiding names on the lock screen as Android decides it (PrintCtrl hides printer and job names in
-notifications while the app lock is on), confirming "Forgot PIN?" with the phone's screen lock,
-**NFC spool tags** (no NFC stack for apps on Phosh; the tag buttons are hidden as on phones without
-NFC), the tablet and foldable layouts' Android window classes (the GTK layout adapts by itself), and
-the Android Keystore/StrongBox (keys live in the keyring instead). **Colour from wallpaper**: Phosh
-offers apps no wallpaper colours (Material You), so PrintCtrl works its tones out from the accent colour
-chosen in the phone's settings (libadwaita's system accent) the same way Android does from its own
-colour. **The app icon** is the Android one on its dark tile: a desktop icon can't switch tiles with
-the theme, and Phosh has no themed (monochrome) icons. On Android the ntfy app receives
-pushes; here PrintCtrl subscribes to your ntfy server itself. Pictures go to Pictures/PrintCtrl and
-downloads to Downloads/PrintCtrl instead of the gallery, and "share to PrintCtrl" is "open with
-PrintCtrl".
-
-## Development
-
-Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
