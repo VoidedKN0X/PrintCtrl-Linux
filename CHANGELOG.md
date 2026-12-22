@@ -4,6 +4,10 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-22)
+
+Network and system errors say what is wrong in plain words and in your language, without technical codes.
+
 ## v1.0.12 (2026-12-22)
 
 A spool's actions now sit three to a row so none is cut off, the full-screen camera's title and buttons are readable in light mode, and the live camera keeps the app more responsive by preparing pictures in the background.

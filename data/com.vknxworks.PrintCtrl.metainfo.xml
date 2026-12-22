@@ -59,6 +59,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.13" date="2026-12-22">
+      <description>
+        <p>Network and system errors say what is wrong in plain words and in your language, without technical codes.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.13</url>
+    </release>
     <release version="1.0.12" date="2026-12-22">
       <description>
         <p>A spool's actions now sit three to a row so none is cut off, the full-screen camera's title and buttons are readable in light mode, and the live camera keeps the app more responsive by preparing pictures in the background.</p>
