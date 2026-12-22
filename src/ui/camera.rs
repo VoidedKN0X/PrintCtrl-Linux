@@ -66,8 +66,39 @@ pub fn acquire(id: i64) {
         }
         e.task.is_none()
     });
-    if start {
+    if start && !PAUSED.with(|p| p.get()) {
         run(id);
+    }
+}
+
+thread_local! {
+    static PAUSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Nobody can see the pictures (PrintCtrl is behind another app or the screen is off): the camera
+/// streams stop at once (the last picture stays). [resume] starts those still on a page again.
+pub fn pause() {
+    if PAUSED.with(|p| p.replace(true)) {
+        return;
+    }
+    crate::debug("camera: paused");
+    STREAMS.with(|s| {
+        for e in s.borrow_mut().values_mut() {
+            e.task = None;
+            e.live = false;
+        }
+    });
+}
+
+pub fn resume() {
+    if !PAUSED.with(|p| p.replace(false)) {
+        return;
+    }
+    crate::debug("camera: resumed");
+    let ids: Vec<i64> = STREAMS.with(|s| s.borrow().iter().filter(|(_, e)| e.users > 0 && e.task.is_none()).map(|(id, _)| *id).collect());
+    for id in ids {
+        run(id);
+        notify(id);
     }
 }
 

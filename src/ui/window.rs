@@ -55,6 +55,17 @@ impl Window {
                 crate::app::on_shown();
             }
         });
+        win.connect_realize(|w| {
+            use gtk::gdk::prelude::ToplevelExt;
+            let Some(top) = w.surface().and_then(|s| s.downcast::<gtk::gdk::Toplevel>().ok()) else { return };
+            let was = std::cell::Cell::new(false);
+            top.connect_state_notify(move |t| {
+                let away = t.state().contains(gtk::gdk::ToplevelState::SUSPENDED);
+                if was.replace(away) != away {
+                    crate::app::on_covered(away);
+                }
+            });
+        });
         win.connect_is_active_notify(|w| {
             if w.is_active() {
                 crate::ui::lock::on_foreground();

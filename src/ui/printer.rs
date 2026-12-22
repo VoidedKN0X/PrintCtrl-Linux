@@ -285,7 +285,9 @@ pub fn open(win: &Window, id: i64, confirm_stop: bool) {
             if b.root().is_none() {
                 return glib::ControlFlow::Break;
             }
-            f();
+            if !crate::app::covered() {
+                f();
+            }
             glib::ControlFlow::Continue
         });
     }
@@ -485,7 +487,7 @@ fn ai_row(id: i64) -> gtk::Widget {
         if r.root().is_none() {
             return glib::ControlFlow::Break;
         }
-        if r.is_mapped() {
+        if r.is_mapped() && !crate::app::covered() {
             load();
         }
         glib::ControlFlow::Continue
@@ -1248,7 +1250,7 @@ fn smart_plug(pg: &Rc<Page>, holder: &gtk::Box) {
             if r.root().is_none() {
                 return glib::ControlFlow::Break;
             }
-            if r.is_mapped() && !busy.get() {
+            if r.is_mapped() && !busy.get() && !crate::app::covered() {
                 load();
             }
             glib::ControlFlow::Continue

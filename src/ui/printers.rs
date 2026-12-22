@@ -274,7 +274,9 @@ pub fn tab(win: &Window, _header: &adw::HeaderBar) -> gtk::Widget {
         if l.root().is_none() {
             return gtk::glib::ControlFlow::Break;
         }
-        f2();
+        if !crate::app::covered() {
+            f2();
+        }
         gtk::glib::ControlFlow::Continue
     });
     pull_to_refresh(&widgets::scroll(&body), live::refresh).upcast()

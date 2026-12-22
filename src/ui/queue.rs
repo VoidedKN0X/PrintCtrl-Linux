@@ -290,7 +290,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
             if h.root().is_none() {
                 return glib::ControlFlow::Break;
             }
-            if h.is_mapped() {
+            if h.is_mapped() && !crate::app::covered() {
                 l();
             }
             glib::ControlFlow::Continue

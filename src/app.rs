@@ -62,6 +62,39 @@ pub fn on_shown() {
     crate::live::acquire("ui");
 }
 
+thread_local! {
+    static COVERED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Nobody can see the window (behind another app, or the screen is off): the lists' own timers skip
+/// their turn.
+pub fn covered() -> bool {
+    COVERED.with(|c| c.get())
+}
+
+/// PrintCtrl is behind another app or the screen is off (`away`), or back in front. Nothing is
+/// drawn while away: the camera streams stop, and so does the window's hold on the live printer
+/// state unless notifications are on (a print followed by the progress notification keeps its own
+/// hold). Back in front both start again with a fresh full state.
+pub fn on_covered(away: bool) {
+    thread_local! {
+        static LIVE_PAUSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+    COVERED.with(|c| c.set(away));
+    if away {
+        crate::ui::camera::pause();
+        if crate::live::held_by("ui") && !crate::data::prefs::load().notify_on() {
+            crate::live::release("ui");
+            LIVE_PAUSED.with(|p| p.set(true));
+        }
+    } else {
+        crate::ui::camera::resume();
+        if LIVE_PAUSED.with(|p| p.replace(false)) {
+            crate::live::acquire("ui");
+        }
+    }
+}
+
 /// The window went away (hidden or closed).
 pub fn on_hidden() {
     crate::live::release("ui");
