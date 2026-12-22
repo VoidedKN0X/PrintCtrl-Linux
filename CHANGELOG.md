@@ -4,6 +4,10 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-22)
+
+Behind another app or with the screen off, PrintCtrl now stops its camera streams and, when notifications are off, the live printer updates too; everything is fresh again the moment it is back in front.
+
 ## v1.0.10 (2026-12-22)
 
 Tapping the tab you are already on scrolls its list back to the top. Messages at the bottom of the screen wrap instead of being cut off. The QR code reader was updated (a security fix in one of its parts).
