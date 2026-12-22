@@ -659,29 +659,34 @@ pub fn open_spool(win: &Window, id: i64) {
                 texts.append(&widgets::meta_row(&meta, &[]));
                 head.append(&texts);
                 body.append(&head);
-                let actions = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-                actions.set_margin_start(12);
-                actions.set_margin_end(12);
-                actions.set_margin_top(8);
+                // Three to a row, all the same width: five or six actions never fit one row on a phone
+                // (the row used to scroll sideways with its last button cut by the screen edge).
+                let actions = gtk::Grid::builder().column_spacing(8).row_spacing(8).column_homogeneous(true).margin_start(16).margin_end(16).margin_top(8).build();
+                let placed = Cell::new(0);
+                let place = |b: gtk::Button| {
+                    b.set_hexpand(true);
+                    actions.attach(&b, placed.get() % 3, placed.get() / 3, 1, 1);
+                    placed.set(placed.get() + 1);
+                };
                 {
                     let (w2, s2, r2) = (w.clone(), s.clone(), reload.clone());
-                    actions.append(&round_action("scale-symbolic", t("Weigh"), false, move || weigh_dialog(&w2, &s2, r2.clone())));
+                    place(round_action("scale-symbolic", t("Weigh"), false, move || weigh_dialog(&w2, &s2, r2.clone())));
                 }
                 {
                     let (w2, r2) = (w.clone(), reload.clone());
-                    actions.append(&round_action("preferences-system-symbolic", t("Adjust"), false, move || adjust_dialog(&w2, id, r2.clone())));
+                    place(round_action("preferences-system-symbolic", t("Adjust"), false, move || adjust_dialog(&w2, id, r2.clone())));
                 }
                 {
                     let (w2, s2, r2) = (w.clone(), s.clone(), reload.clone());
-                    actions.append(&round_action("document-edit-symbolic", t("Edit"), false, move || edit_dialog(&w2, &s2, r2.clone())));
+                    place(round_action("document-edit-symbolic", t("Edit"), false, move || edit_dialog(&w2, &s2, r2.clone())));
                 }
                 if api::client(Kind::Bambuddy).is_some() {
                     let w2 = w.clone();
-                    actions.append(&round_action("view-grid-symbolic", t("Put in AMS"), false, move || open_assign(&w2, id)));
+                    place(round_action("view-grid-symbolic", t("Put in AMS"), false, move || open_assign(&w2, id)));
                 }
                 {
                     let (w2, archived, r2) = (w.clone(), s.archived, reload.clone());
-                    actions.append(&round_action(if archived { "document-revert-symbolic" } else { "folder-symbolic" }, if archived { t("Restore") } else { t("Archive") }, false, move || {
+                    place(round_action(if archived { "document-revert-symbolic" } else { "folder-symbolic" }, if archived { t("Restore") } else { t("Archive") }, false, move || {
                         let r3 = r2.clone();
                         let w3 = w2.clone();
                         widgets::confirm(&w2, if archived { t("Restore this spool?") } else { t("Archive this spool?") }, Some(if archived { t("It shows in the list again.") } else { t("It's hidden from the list (use the Archived filter to see it again). Nothing is deleted.") }), if archived { t("Restore") } else { t("Archive") }, false, move || {
@@ -691,9 +696,9 @@ pub fn open_spool(win: &Window, id: i64) {
                 }
                 {
                     let (w2, s2, r2) = (w.clone(), s.clone(), reload.clone());
-                    actions.append(&round_action("user-trash-symbolic", t("Delete"), true, move || delete_spool(&w2, &s2, r2.clone())));
+                    place(round_action("user-trash-symbolic", t("Delete"), true, move || delete_spool(&w2, &s2, r2.clone())));
                 }
-                body.append(&gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).child(&actions).build());
+                body.append(&actions);
                 let fl = &s.filament;
                 let g = Group::new(Some(t("Filament")));
                 g.add(&widgets::value_row(t("Filament"), &if fl.display_name().is_empty() { "–".to_string() } else { fl.display_name() }));

@@ -159,6 +159,10 @@ textview.console-text, textview.console-text text { font-family: monospace; font
 .hms-card.hms-notice { background: color-mix(in srgb, var(--ctrl-muted) 8%, transparent); border: 1px solid color-mix(in srgb, var(--ctrl-muted) 35%, transparent); }
 .camera-frame { background: #000000; border-radius: 28px; color: rgba(255,255,255,0.8); }
 .camera-full { background: #000000; color: rgba(255,255,255,0.8); }
+/* The full-screen camera is a dark room in both themes: its top bar is black too. (In light mode the bar
+   kept the light window colour under the page's white text: the title, Back and Save picture were invisible.) */
+.camera-full headerbar.ctrl-backbar { background: #000000; color: #ffffff; }
+.camera-full headerbar.ctrl-backbar .square-button, .camera-full headerbar.ctrl-backbar button.flat { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); color: #ffffff; }
 .camera-badge { padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #ffffff; font-size: 8.25pt; font-weight: 600; }
 .camera-button { background: rgba(0,0,0,0.5); color: #ffffff; border-radius: 14px; min-width: 40px; min-height: 40px; }
 .control-button { min-height: 48px; padding: 6px 12px; border-radius: 999px; background: var(--card-bg-color); border: none; }

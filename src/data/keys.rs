@@ -12,6 +12,8 @@ use aes_gcm::aead::{Aead, KeyInit};
 use base64::Engine;
 use rand::RngCore;
 
+use super::guard::{keyring, Secret};
+
 static CACHE: Mutex<Option<HashMap<&'static str, [u8; 32]>>> = Mutex::new(None);
 
 pub const CREDENTIALS: &str = "credentials-key";
@@ -19,28 +21,18 @@ pub const DATA: &str = "data-key";
 pub const LOCK_PEPPER: &str = "lock-pepper";
 pub const LOCK_BIOMETRIC: &str = "lock-biometric";
 
-fn attrs(kind: &str) -> HashMap<&str, &str> {
-    HashMap::from([("application", crate::app_id()), ("kind", kind)])
-}
-
 fn label(kind: &str) -> String {
     format!("PrintCtrl {kind}")
 }
 
 /// The keyring, unlocked; None when it can't be opened within 15 s (no Secret Service, an unlock
 /// prompt nobody answers), so nothing waits on it for ever.
-async fn keyring() -> Option<oo7::Keyring> {
-    tokio::time::timeout(std::time::Duration::from_secs(15), async {
-        let kr = oo7::Keyring::new().await.ok()?;
-        let _ = kr.unlock().await;
-        Some(kr)
-    })
-    .await
-    .ok()
-    .flatten()
+/// One request to the keyring, through the one keyring function the app has (guard.rs), with a
+/// time limit. None: the keyring didn't answer or refused.
+async fn ask(kind: &str, what: Secret) -> Option<Option<Vec<u8>>> {
+    tokio::time::timeout(std::time::Duration::from_secs(15), keyring(crate::app_id(), kind, what)).await.ok()?.ok()
 }
 
-/// Runs `fut` to completion from any thread (the GTK main thread or a Tokio worker).
 fn block<T: Send + 'static>(fut: impl std::future::Future<Output = T> + Send + 'static) -> T {
     if tokio::runtime::Handle::try_current().is_ok() {
         // A runtime of its own: the shared one may have every worker waiting on the keyring.
@@ -61,28 +53,28 @@ pub fn get(kind: &'static str, create: bool) -> Option<[u8; 32]> {
     }
     crate::debug(&format!("keys: asking the keyring for {kind}"));
     let key = block(async move {
-        let kr = keyring().await?;
-        crate::debug("keys: keyring open");
-        if let Ok(items) = kr.search_items(&attrs(kind)).await {
-            if let Some(item) = items.first() {
-                if let Ok(s) = item.secret().await {
-                    let b = base64::engine::general_purpose::STANDARD.decode(s.as_bytes()).ok()?;
-                    if b.len() == 32 {
-                        let mut k = [0u8; 32];
-                        k.copy_from_slice(&b);
-                        return Some(k);
-                    }
+        // No answer from the keyring: never a new key then (it would replace the one the data is
+        // sealed with).
+        match ask(kind, Secret::Get).await? {
+            Some(s) => {
+                crate::debug("keys: keyring open");
+                let b = base64::engine::general_purpose::STANDARD.decode(&s).ok()?;
+                if b.len() != 32 {
+                    return None;
                 }
+                let mut k = [0u8; 32];
+                k.copy_from_slice(&b);
+                Some(k)
             }
+            None if create => {
+                let mut k = [0u8; 32];
+                rand::thread_rng().fill_bytes(&mut k);
+                let v = base64::engine::general_purpose::STANDARD.encode(k);
+                ask(kind, Secret::Put { label: label(kind), value: v.into_bytes() }).await?;
+                Some(k)
+            }
+            None => None,
         }
-        if !create {
-            return None;
-        }
-        let mut k = [0u8; 32];
-        rand::thread_rng().fill_bytes(&mut k);
-        let v = base64::engine::general_purpose::STANDARD.encode(k);
-        kr.create_item(&label(kind), &attrs(kind), v.into_bytes(), true).await.ok()?;
-        Some(k)
     })?;
     crate::debug("keys: got it");
     if let Ok(mut c) = CACHE.lock() {
@@ -99,9 +91,7 @@ pub fn delete(kind: &'static str) {
         }
     }
     block(async move {
-        if let Some(kr) = keyring().await {
-            let _ = kr.delete(&attrs(kind)).await;
-        }
+        ask(kind, Secret::Delete).await;
     });
 }
 

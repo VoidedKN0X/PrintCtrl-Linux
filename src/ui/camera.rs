@@ -7,6 +7,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::{gdk, glib};
@@ -23,7 +24,7 @@ use crate::ui::window::Window;
 #[derive(Default)]
 struct Entry {
     frame: Option<gdk::Texture>,
-    jpeg: Option<Rc<Vec<u8>>>,
+    jpeg: Option<Arc<Vec<u8>>>,
     live: bool,
     error: Option<String>,
     users: u32,
@@ -37,7 +38,8 @@ thread_local! {
 }
 
 enum Msg {
-    Frame(Vec<u8>),
+    /// A picture, decoded already, and the JPEG it came from (for "Save picture").
+    Frame(gdk::Texture, Arc<Vec<u8>>),
     Error(String),
     Down,
 }
@@ -132,6 +134,15 @@ pub fn reset() {
     STREAMS.with(|s| s.borrow_mut().clear());
 }
 
+/// Stops a helper task when the stream's own task ends or is cancelled.
+struct AbortOnDrop(tokio::task::JoinHandle<()>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
 fn run(id: i64) {
     let fps = prefs::load().camera_fps;
     let Some(api) = api::client(Kind::Bambuddy) else {
@@ -139,26 +150,60 @@ fn run(id: i64) {
         return;
     };
     crate::debug(&format!("camera {id}: run"));
-    let (tx, rx) = async_channel::unbounded::<Msg>();
+    // One message at a time waits for the window: what the camera sends faster than it can be
+    // decoded and shown is dropped, never queued.
+    let (tx, rx) = async_channel::bounded::<Msg>(1);
     let handle = rt::rt().spawn(async move {
         let mut fresh = false;
         let mut failures = 0;
+        // The newest picture that isn't decoded yet. A newer one replaces it; decoding happens
+        // here, off the window's thread (27 CPU ticks a second went into it there at 5 pictures a
+        // second), one picture at a time.
+        let (latest, mut next) = tokio::sync::watch::channel::<Option<Arc<Vec<u8>>>>(None);
+        let epoch = Arc::new(std::sync::atomic::AtomicU64::new(0));
+        let (txd, ep) = (tx.clone(), epoch.clone());
+        let decoder = tokio::spawn(async move {
+            while next.changed().await.is_ok() {
+                let Some(jpeg) = next.borrow_and_update().clone() else { continue };
+                let at = ep.load(std::sync::atomic::Ordering::SeqCst);
+                let j = jpeg.clone();
+                // A frame that can't be decoded is skipped and the last picture stays.
+                let Ok(Some(tex)) = tokio::task::spawn_blocking(move || crate::ui::images::texture_from(&j)).await else { continue };
+                // The stream ended meanwhile: this picture is from before the break.
+                if ep.load(std::sync::atomic::Ordering::SeqCst) != at {
+                    continue;
+                }
+                if txd.send(Msg::Frame(tex, jpeg)).await.is_err() {
+                    return;
+                }
+            }
+        });
+        let _decoder = AbortOnDrop(decoder);
         loop {
             let (ftx, frx) = async_channel::bounded::<Frame>(2);
             let api2 = api.clone();
             let reader = tokio::spawn(async move { api::camera::stream(&api2, id, fps, fresh, &ftx).await });
             while let Ok(f) = frx.recv().await {
+                failures = 0;
                 let m = match f {
-                    Frame::Jpeg(b) => Msg::Frame(b),
+                    Frame::Jpeg(b) => {
+                        latest.send_replace(Some(Arc::new(b)));
+                        if tx.is_closed() {
+                            reader.abort();
+                            return;
+                        }
+                        continue;
+                    }
                     Frame::Message(m) => Msg::Error(m),
                 };
                 if tx.send(m).await.is_err() {
                     reader.abort();
                     return;
                 }
-                failures = 0;
             }
             let r = reader.await.unwrap_or(Err(ApiError::Network));
+            epoch.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            latest.send_replace(None);
             crate::debug(&format!("camera {id}: stream ended: {:?}", r.as_ref().err()));
             match r {
                 Ok(()) => failures = 0,
@@ -187,15 +232,12 @@ fn run(id: i64) {
                     return false;
                 }
                 match m {
-                    Msg::Frame(b) => {
-                        crate::debug(&format!("camera {id}: frame {} bytes", b.len()));
-                        // A frame that can't be decoded is skipped and the last picture stays.
-                        if let Some(tex) = crate::ui::images::texture_from(&b) {
-                            e.frame = Some(tex);
-                            e.jpeg = Some(Rc::new(b));
-                            e.live = true;
-                            e.error = None;
-                        }
+                    Msg::Frame(tex, jpeg) => {
+                        crate::debug(&format!("camera {id}: frame {} bytes", jpeg.len()));
+                        e.frame = Some(tex);
+                        e.jpeg = Some(jpeg);
+                        e.live = true;
+                        e.error = None;
                     }
                     Msg::Error(m) => e.error = Some(m),
                     Msg::Down => e.live = false,
@@ -220,7 +262,7 @@ fn watch(id: i64, owner: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
     STREAMS.with(|s| s.borrow_mut().entry(id).or_default().watchers.push((w, crate::ui::release::tie(owner, std::rc::Rc::new(f) as std::rc::Rc<dyn Fn()>))));
 }
 
-fn snapshot(id: i64) -> (Option<gdk::Texture>, bool, Option<String>, Option<Rc<Vec<u8>>>) {
+fn snapshot(id: i64) -> (Option<gdk::Texture>, bool, Option<String>, Option<Arc<Vec<u8>>>) {
     STREAMS.with(|s| s.borrow().get(&id).map(|e| (e.frame.clone(), e.live, e.error.clone(), e.jpeg.clone())).unwrap_or((None, false, None, None)))
 }
 
