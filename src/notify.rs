@@ -1154,3 +1154,78 @@ fn installed_exe(name: &str) -> String {
         name.to_string()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn status(state: &str) -> PrinterStatus {
+        PrinterStatus { id: 3, name: "Workshop".into(), connected: true, state: Some(state.into()), ..Default::default() }
+    }
+
+    fn ids(posts: &[Post]) -> Vec<String> {
+        posts.iter().map(|p| p.id.clone()).collect()
+    }
+
+    fn event_id(event: &str) -> String {
+        format!("event-{}", 20_000 + 3 * 16 + prefs::EVENTS.iter().position(|e| *e == event).unwrap() as i64)
+    }
+
+    /// What the event detector reports from one status to the next (checks without push).
+    #[test]
+    fn events_from_status_changes() {
+        let p = prefs::Prefs { notify_mode: prefs::MODE_POLL.into(), ..Default::default() };
+        let mut m = Memory::default();
+        // The first status seen is only remembered.
+        assert!(observe_events(&mut m, 3, "Workshop", &status("RUNNING"), &p).is_empty());
+        // Still printing: nothing.
+        assert!(observe_events(&mut m, 3, "Workshop", &status("RUNNING"), &p).is_empty());
+        // Paused: one notification, and not again while it stays paused.
+        assert_eq!(ids(&observe_events(&mut m, 3, "Workshop", &status("PAUSE"), &p)), vec![event_id("PAUSED")]);
+        assert!(observe_events(&mut m, 3, "Workshop", &status("PAUSE"), &p).is_empty());
+        // Paused waiting for filament is a runout, not a plain pause.
+        let mut m2 = Memory::default();
+        observe_events(&mut m2, 3, "Workshop", &status("RUNNING"), &p);
+        let runout = PrinterStatus { expected_tray: Some(Default::default()), ..status("PAUSE") };
+        assert_eq!(ids(&observe_events(&mut m2, 3, "Workshop", &runout, &p)), vec![event_id("RUNOUT")]);
+        // Resumed, then finished: finished once.
+        assert!(observe_events(&mut m, 3, "Workshop", &status("RUNNING"), &p).is_empty());
+        assert_eq!(ids(&observe_events(&mut m, 3, "Workshop", &status("FINISH"), &p)), vec![event_id("FINISHED")]);
+        assert!(observe_events(&mut m, 3, "Workshop", &status("FINISH"), &p).is_empty());
+        // A failed print.
+        observe_events(&mut m, 3, "Workshop", &status("RUNNING"), &p);
+        assert_eq!(ids(&observe_events(&mut m, 3, "Workshop", &status("FAILED"), &p)), vec![event_id("FAILED")]);
+    }
+
+    /// A printer that drops off the network in between says nothing about the print: the finish
+    /// is still reported when it comes back.
+    #[test]
+    fn offline_in_between_does_not_hide_a_finish() {
+        let p = prefs::Prefs { notify_mode: prefs::MODE_POLL.into(), ..Default::default() };
+        let mut m = Memory::default();
+        observe_events(&mut m, 3, "Workshop", &status("RUNNING"), &p);
+        let offline = PrinterStatus { connected: false, ..status("RUNNING") };
+        assert!(observe_events(&mut m, 3, "Workshop", &offline, &p).is_empty());
+        assert_eq!(ids(&observe_events(&mut m, 3, "Workshop", &status("FINISH"), &p)), vec![event_id("FINISHED")]);
+    }
+
+    /// Notifications off, a switched-off event, and push mode (Bambuddy reports finishes itself).
+    #[test]
+    fn events_follow_the_settings() {
+        let off = prefs::Prefs::default();
+        let mut m = Memory::default();
+        observe_events(&mut m, 3, "Workshop", &status("RUNNING"), &off);
+        assert!(observe_events(&mut m, 3, "Workshop", &status("FINISH"), &off).is_empty());
+        let mut no_finish = prefs::Prefs { notify_mode: prefs::MODE_POLL.into(), ..Default::default() };
+        no_finish.events.remove("FINISHED");
+        let mut m = Memory::default();
+        observe_events(&mut m, 3, "Workshop", &status("RUNNING"), &no_finish);
+        assert!(observe_events(&mut m, 3, "Workshop", &status("FINISH"), &no_finish).is_empty());
+        let push = prefs::Prefs { notify_mode: prefs::MODE_PUSH.into(), ..Default::default() };
+        let mut m = Memory::default();
+        observe_events(&mut m, 3, "Workshop", &status("RUNNING"), &push);
+        assert!(observe_events(&mut m, 3, "Workshop", &status("FINISH"), &push).is_empty());
+        observe_events(&mut m, 3, "Workshop", &status("RUNNING"), &push);
+        assert_eq!(ids(&observe_events(&mut m, 3, "Workshop", &status("PAUSE"), &push)), vec![event_id("PAUSED")]);
+    }
+}

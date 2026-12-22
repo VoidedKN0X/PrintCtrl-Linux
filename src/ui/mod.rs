@@ -132,6 +132,8 @@ pub fn open_target(win: &Window, target: &str) {
             }
         }
         "you" => you::open(win),
+        #[cfg(feature = "testhooks")]
+        "toast" => win.toast("A message that is long enough to wrap over two lines"),
         "settings" => settings::open(win),
         "notifications" => notifications::open(win),
         "app-lock" => lock::pin_request(win, lock::Request::Enable, || {}),

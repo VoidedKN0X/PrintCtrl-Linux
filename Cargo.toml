@@ -31,7 +31,7 @@ hmac = "0.12"
 pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
 hex = "0.4"
 aes-gcm = "0.10"
-rqrr = "0.9"
+rqrr = "0.10"
 oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_crypto"] }
 
 [build-dependencies]
