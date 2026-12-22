@@ -4,6 +4,10 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-22)
+
+Tapping the tab you are already on scrolls its list back to the top. Messages at the bottom of the screen wrap instead of being cut off. The QR code reader was updated (a security fix in one of its parts).
+
 ## v1.0.9 (2026-12-16)
 
 App lock hardening: the lock survives a deleted lock file, "Forgot PIN?" asks for the phone password, and the app locks when the screen locks. Plain HTTP is only accepted for new servers on your own network.

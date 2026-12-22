@@ -59,6 +59,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.10" date="2026-12-22">
+      <description>
+        <p>Tapping the tab you are already on scrolls its list back to the top. Messages at the bottom of the screen wrap instead of being cut off. The QR code reader was updated (a security fix in one of its parts).</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.10</url>
+    </release>
     <release version="1.0.9" date="2026-12-16">
       <description>
         <p>App lock hardening: the lock survives a deleted lock file, "Forgot PIN?" asks for the phone password, and the app locks when the screen locks. Plain HTTP is only accepted for new servers on your own network.</p>
