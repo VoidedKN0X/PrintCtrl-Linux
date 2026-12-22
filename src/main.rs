@@ -2,6 +2,7 @@
 //! PrintCtrl for Linux phones: your Bambu Lab printers through Bambuddy, and your Spoolman spools,
 //! on GTK4/libadwaita.
 
+mod plain;
 mod api;
 mod nethost;
 mod app;

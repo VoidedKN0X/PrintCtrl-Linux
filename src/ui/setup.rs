@@ -161,7 +161,7 @@ pub fn open(win: &Window, kind: Kind) {
             let w2 = w.clone();
             widgets::confirm(&w, if kind == Kind::Bambuddy { t("Remove Bambuddy?") } else { t("Remove Spoolman?") }, Some(t("PrintCtrl forgets the address and key. Nothing changes on the server.")), t("Remove"), true, move || {
                 if let Err(e) = servers::remove(kind) {
-                    w2.toast(&e.to_string());
+                    w2.toast(&crate::plain::cause(&e.to_string()));
                     return;
                 }
                 // Pictures, printer and job names kept from this server go with it.

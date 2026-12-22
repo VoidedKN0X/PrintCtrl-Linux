@@ -41,7 +41,7 @@ pub fn pick_address(win: &Window, kind: Kind) {
     let w = win.clone();
     widgets::choose(win, &f("Address for {a0}", &[("a0", &kind.name())]), None, options, Some(s.active_index()), move |i| {
         if let Err(e) = servers::set_active(kind, i) {
-            w.toast(&e.to_string());
+            w.toast(&crate::plain::cause(&e.to_string()));
         }
     });
 }
