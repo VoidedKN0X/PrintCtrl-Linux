@@ -4,6 +4,10 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-23)
+
+Uses much less battery while a print is running: the printer cards change in place instead of being drawn again.
+
 ## v1.0.14 (2026-12-23)
 
 "Forgot PIN?" erases your servers and what was kept from them before the lock comes off, and finishes at the next start if it was interrupted. Spool pages fit the screen in every language at large text, the order button says it sorts, taps during a refresh are no longer lost, and the settings say correctly how the PIN and fingerprint are protected on Linux.

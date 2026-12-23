@@ -59,6 +59,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.15" date="2026-12-23">
+      <description>
+        <p>Uses much less battery while a print is running: the printer cards change in place instead of being drawn again.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.15</url>
+    </release>
     <release version="1.0.14" date="2026-12-23">
       <description>
         <p>"Forgot PIN?" erases your servers and what was kept from them before the lock comes off, and finishes at the next start if it was interrupted. Spool pages fit the screen in every language at large text, the order button says it sorts, taps during a refresh are no longer lost, and the settings say correctly how the PIN and fingerprint are protected on Linux.</p>
