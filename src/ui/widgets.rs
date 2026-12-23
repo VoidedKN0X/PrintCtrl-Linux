@@ -570,13 +570,18 @@ pub fn swatch(colors: &[String], size: i32, radius: f64, selected: bool) -> Swat
 /// The Pulse hero ring (CtrlHeroRing): the print's progress as one ring in the accent, a sweep from the
 /// accent to a lighter tint and back, over a soft glow, with content inside; fills up over 0.9 s. The
 /// ring follows the palette (light/dark, wallpaper colour).
-pub fn ring(fraction: f64, size: i32, stroke: f64, content: &impl IsA<gtk::Widget>) -> gtk::Overlay {
+/// `key` says whose ring it is: one that is built again goes on from where it stood.
+pub fn ring(key: i64, fraction: f64, size: i32, stroke: f64, content: &impl IsA<gtk::Widget>) -> gtk::Overlay {
     let o = gtk::Overlay::new();
     let area = gtk::DrawingArea::new();
     area.set_content_width(size);
     area.set_content_height(size);
+    thread_local! {
+        static LAST: std::cell::RefCell<std::collections::HashMap<i64, f64>> = Default::default();
+    }
     let target = fraction.clamp(0.0, 1.0);
-    let shown = Rc::new(std::cell::Cell::new(0.0f64));
+    let from = LAST.with(|l| l.borrow_mut().insert(key, target)).unwrap_or(0.0);
+    let shown = Rc::new(std::cell::Cell::new(from));
     let sh = shown.clone();
     let sg = shown.clone();
     area.set_draw_func(move |_, cr, w, h| {
@@ -610,14 +615,30 @@ pub fn ring(fraction: f64, size: i32, stroke: f64, content: &impl IsA<gtk::Widge
             cr.stroke().ok();
         }
     });
-    // Fills up like the Android ring (tween 900 ms).
-    let begin = std::time::Instant::now();
-    area.add_tick_callback(move |a, _| {
-        let p = (begin.elapsed().as_secs_f64() / 0.9).min(1.0);
-        shown.set(target * (1.0 - (1.0 - p).powi(3)));
-        a.queue_draw();
-        if p >= 1.0 { glib::ControlFlow::Break } else { glib::ControlFlow::Continue }
-    });
+    // Fills up like the Android ring (900 ms) the first time. After that a small step is drawn at once and
+    // a bigger one in six pictures: a frame for every step of every update kept the screen drawing.
+    if (target - from).abs() > 0.0005 {
+        let a = area.downgrade();
+        // One step; false when it is over (done, or this ring was built again meanwhile).
+        let go = move |p: f64| {
+            let Some(a) = a.upgrade() else { return false };
+            shown.set(from + (target - from) * (1.0 - (1.0 - p).powi(3)));
+            a.queue_draw();
+            p < 1.0
+        };
+        if from <= 0.0 {
+            let begin = std::time::Instant::now();
+            area.add_tick_callback(move |_, _| if go((begin.elapsed().as_secs_f64() / 0.9).min(1.0)) { glib::ControlFlow::Continue } else { glib::ControlFlow::Break });
+        } else if (target - from).abs() < 0.08 {
+            go(1.0);
+        } else {
+            let step = std::cell::Cell::new(0u32);
+            glib::timeout_add_local(std::time::Duration::from_millis(70), move || {
+                step.set(step.get() + 1);
+                if go(step.get() as f64 / 6.0) { glib::ControlFlow::Continue } else { glib::ControlFlow::Break }
+            });
+        }
+    }
     // Drawn in the palette's colours: again when they change.
     crate::theme::redraw_on_change(&area);
     // The glow (CtrlHeroRing): the lit arc at 55% (35% in light mode) under the ring, blurred 14 like

@@ -107,6 +107,20 @@ fn temps_row(s: &PrinterStatus) -> gtk::Label {
     widgets::meta_row(&[f("Nozzle {a0}", &[("a0", &fmt::temp(s.nozzle(), s.nozzle_target()))]), f("Bed {a0}", &[("a0", &fmt::temp(s.bed(), s.bed_target()))])], &[])
 }
 
+/// Everything [card] shows of a printer: the card is only built again when this changes. The status
+/// also carries figures that move all the time and aren't on the card (parts of a degree, wifi, fans).
+fn card_shows(p: &LivePrinter) -> String {
+    let s = p.status.as_ref().map(|s| {
+        let trays = s.ams.as_ref().map(|u| u.iter().map(|u| (u.id, u.is_ams_ht, u.tray.iter().map(|t| (t.id, tray_empty(t), &t.tray_color)).collect::<Vec<_>>())).collect::<Vec<_>>());
+        let temps = [fmt::temp(s.nozzle(), s.nozzle_target()), fmt::temp(s.bed(), s.bed_target())];
+        let messages = (s.hms_errors.len(), s.hms_errors.first().map(|e| &e.description));
+        format!("{:?}", (s.connected, s.progress.map(|p| p.round()), s.remaining_time, s.job_name(), &s.stg_cur_name, temps, trays, s.tray_now, s.awaiting_plate_clear, messages))
+    });
+    // While it prints, the time it will be done moves on with the clock.
+    let minute = if p.phase().is_active() { fmt::now() / 60 } else { 0 };
+    format!("{:?}", (p.id(), p.name(), &p.printer.model, p.phase(), job_facts(p), minute, s))
+}
+
 /// One printer's card.
 pub fn card(win: &Window, p: &LivePrinter) -> gtk::Widget {
     let phase = p.phase();
@@ -133,7 +147,7 @@ pub fn card(win: &Window, p: &LivePrinter) -> gtk::Widget {
             if let Some(left) = s.remaining_time {
                 inner.append(&gtk::Label::builder().label(fmt::minutes(left)).css_classes(["data"]).build());
             }
-            b.append(&widgets::ring(pct as f64 / 100.0, 236, 18.0, &inner));
+            b.append(&widgets::ring(p.id(), pct as f64 / 100.0, 236, 18.0, &inner));
             if let Some(left) = s.remaining_time.filter(|l| *l > 0) {
                 let l = gtk::Label::builder().label(fmt::clock(fmt::now_ms() + left * 60_000)).css_classes(["data"]).halign(gtk::Align::Center).build();
                 b.append(&l);
@@ -221,20 +235,32 @@ pub fn tab(win: &Window, _header: &adw::HeaderBar) -> gtk::Widget {
     let list = gtk::Box::new(gtk::Orientation::Vertical, 8);
     body.append(&list);
     let sig: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
+    // What each card on screen was built from, and its place in the list.
+    let cards: Rc<RefCell<Vec<(String, gtk::Box)>>> = Default::default();
     let fill = {
-        let (w, list, label, live_tag, sig) = (win.clone(), list.clone(), label.clone(), live_tag.clone(), sig.clone());
+        let (w, list, label, live_tag, sig, cards) = (win.clone(), list.clone(), label.clone(), live_tag.clone(), sig.clone(), cards.clone());
         move || {
             let s = live::state();
             let n = s.printers.len() as i64;
             label.set_label(&format!("Bambuddy · {}", p("{a0} printer", "{a0} printers", n, &[("a0", &n)])).to_uppercase());
             live_tag.set_visible(s.live);
-            // Rebuilt only when something on the cards changed (minute-level for times).
-            let new_sig = format!("{:?}|{}|{}", s.printers.iter().map(|p| (p.id(), p.name(), p.printer.model.clone(), p.status.clone())).collect::<Vec<_>>(), s.loaded, s.error.as_ref().map(|e| e.message()).unwrap_or_default()) + &(fmt::now() / 60).to_string();
+            // The list is built again when a printer comes or goes or the error changes; else only the
+            // cards that say something else now.
+            let new_sig = format!("{:?}|{}|{}", s.printers.iter().map(|p| p.id()).collect::<Vec<_>>(), s.loaded, s.error.as_ref().map(|e| e.message()).unwrap_or_default());
             if *sig.borrow() == new_sig {
+                for (p, (was, place)) in s.printers.iter().zip(cards.borrow_mut().iter_mut()) {
+                    let now = card_shows(p);
+                    if *was != now {
+                        *was = now;
+                        widgets::clear_box(place);
+                        place.append(&card(&w, p));
+                    }
+                }
                 return;
             }
             sig.replace(new_sig);
             widgets::clear_box(&list);
+            cards.borrow_mut().clear();
             if s.error.is_some() && s.loaded {
                 if let Some(bar) = crate::ui::you::switch_address_bar(Kind::Bambuddy) {
                     list.append(&bar);
@@ -261,7 +287,10 @@ pub fn tab(win: &Window, _header: &adw::HeaderBar) -> gtk::Widget {
                     list.append(&banner);
                 }
                 for p in &s.printers {
-                    list.append(&card(&w, p));
+                    let place = gtk::Box::new(gtk::Orientation::Vertical, 0);
+                    place.append(&card(&w, p));
+                    list.append(&place);
+                    cards.borrow_mut().push((card_shows(p), place));
                 }
             }
         }
