@@ -1112,17 +1112,21 @@ fn set_autostart(on: bool) {
     let _ = std::fs::write(file, format!("[Desktop Entry]\nType=Application\nName=PrintCtrl (notifications)\nComment=Watches your printers and tells you when a print finishes or needs attention\nExec={exe} --background\nIcon=com.vknxworks.PrintCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"));
 }
 
+/// Takes back the progress notifications (PrintCtrl quits, or "Forgot PIN?").
+pub fn withdraw_all() {
+    let Some(app) = APP.with(|a| a.borrow().clone()) else { return };
+    for id in SHOWN.with(|s| s.borrow().keys().cloned().collect::<Vec<_>>()) {
+        crate::ntfyctrl::withdraw_now(&app, &format!("progress-{id}"));
+    }
+    SHOWN.with(|s| s.borrow_mut().clear());
+}
+
 /// Called once at start-up.
 pub fn start(app: &adw::Application) {
     APP.with(|a| a.replace(Some(app.clone())));
     // A progress notification only stays true while PrintCtrl runs: when it quits, take them away
     // instead of leaving a frozen "42 %" behind.
-    app.connect_shutdown(|app| {
-        for id in SHOWN.with(|s| s.borrow().keys().cloned().collect::<Vec<_>>()) {
-            crate::ntfyctrl::withdraw_now(app, &format!("progress-{id}"));
-        }
-        SHOWN.with(|s| s.borrow_mut().clear());
-    });
+    app.connect_shutdown(|_| withdraw_all());
     live::listen(on_printers);
     apply();
     if prefs::load().notify_on() && !crate::ntfyctrl::in_use() {

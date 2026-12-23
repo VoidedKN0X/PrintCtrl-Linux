@@ -71,7 +71,6 @@
 "As soon as you leave the app": "Zodra je de app verlaat",
 "Ask for an app PIN (and optionally your fingerprint) when opening PrintCtrl. While locked, your API key and logins stay encrypted with the PIN": "Vraag een app-pincode (en eventueel je vingerafdruk) bij het openen van PrintCtrl. Zolang de app vergrendeld is, blijven je API-sleutel en logins versleuteld met de pincode",
 "At least {a0} digits, different from your phone's PIN.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon.",
-"At least {a0} digits, different from your phone's PIN. If you forget it, the only way back in is to set up your servers again.": "Minstens {a0} cijfers, verschillend van de pincode van je telefoon. Als je ze vergeet, kun je alleen weer binnen door je servers opnieuw in te stellen.",
 "At least {a0} digits, separate from your phone's PIN": "Minstens {a0} cijfers, los van de pincode van je telefoon",
 "Auxiliary": "Hulpventilator",
 "Average {a0}": "Gemiddeld {a0}",
@@ -545,7 +544,6 @@
 "Remove Bambuddy?": "Bambuddy verwijderen?",
 "Remove Spoolman?": "Spoolman verwijderen?",
 "Remove from the queue": "Uit de wachtrij halen",
-"Remove servers and reset": "Servers verwijderen en resetten",
 "Remove tag {a0}": "Tag {a0} verwijderen",
 "Remove this job?": "Deze taak verwijderen?",
 "Remove this server": "Deze server verwijderen",
@@ -701,7 +699,6 @@
 "The AMS is busy.": "De AMS is bezig.",
 "The AMS reported an error and ended the cycle. Check the printer.": "De AMS meldde een fout en beëindigde de cyclus. Controleer de printer.",
 "The AMS stops heating and cools down. You can start a new cycle any time.": "De AMS stopt met verwarmen en koelt af. Je kunt op elk moment een nieuwe cyclus starten.",
-"The PIN can't be recovered, because it encrypts your saved API key and logins. PrintCtrl will remove Bambuddy and Spoolman with their API key and logins, and the printer data, pictures and notifications kept on this phone. Nothing changes on your servers or printers. If your phone has a screen lock, you'll confirm with it first.": "De pincode kan niet worden hersteld, omdat ze je opgeslagen API-sleutel en logins versleutelt. PrintCtrl verwijdert Bambuddy en Spoolman met hun API-sleutel en logins, en de printergegevens, beelden en meldingen die op deze telefoon staan. Op je servers of printers verandert niets. Heeft je telefoon een schermvergrendeling, dan bevestig je eerst daarmee.",
 "The PINs didn't match. Start again.": "De pincodes kwamen niet overeen. Begin opnieuw.",
 "The currency print costs are shown in. Bambuddy works out the costs from the prices you entered there, so this only changes the symbol, it doesn't convert amounts. To change it everywhere, set the currency in Bambuddy's settings.": "De munteenheid waarin printkosten worden getoond. Bambuddy rekent de kosten uit met de prijzen die je daar hebt ingevuld, dus dit verandert alleen het symbool en rekent geen bedragen om. Stel de munteenheid in de instellingen van Bambuddy in om ze overal te wijzigen.",
 "The dashed line is the target temperature.": "De stippellijn is de doeltemperatuur.",
@@ -923,5 +920,11 @@
 "There's no space left": "Er is geen ruimte meer vrij",
 "The port is already in use": "De poort is al in gebruik",
 "Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw.",
-"Sort: {a0}": "Sorteer: {a0}"
+"Sort: {a0}": "Sorteer: {a0}",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, PrintCtrl erases:\n\n• Bambuddy and Spoolman with their API key and logins\n• the printer data, pictures and notifications kept here\n• PrintCtrl's other settings\n\nNothing changes on your servers or printers. PrintCtrl then starts again, as if it was just installed. You'll confirm with your phone's password first.": "De pincode kan niet worden hersteld. De app-vergrendeling kan alleen weg samen met alles wat ze beschermt. Op deze telefoon wist PrintCtrl:\n\n• Bambuddy en Spoolman met hun API-sleutel en logins\n• de printergegevens, beelden en meldingen die hier bewaard zijn\n• de andere instellingen van PrintCtrl\n\nOp je servers of printers verandert niets. Daarna start PrintCtrl opnieuw, alsof het net geïnstalleerd is. Je bevestigt eerst met het wachtwoord van je telefoon.",
+"This can't be undone. PrintCtrl starts again, as if it was just installed.": "Dit kan niet ongedaan gemaakt worden. PrintCtrl start opnieuw, alsof het net geïnstalleerd is.",
+"Erase it for good?": "Definitief wissen?",
+"Erase everything": "Alles wissen",
+"Continue": "Doorgaan",
+"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in PrintCtrl.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon. Vergeet je ze, dan kun je alleen verder door alles in PrintCtrl te wissen."
 }

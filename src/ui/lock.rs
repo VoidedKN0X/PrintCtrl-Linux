@@ -296,7 +296,11 @@ pub fn lock_screen(win: &Window) {
     let normal: Rc<dyn Fn() -> String> = Rc::new(|| {
         if lock::biometric_enabled() && lock::pin_required() { t("Enter your PIN. It's needed after a restart and every 72 hours.").into() } else { t("Enter your PIN").into() }
     });
-    p.set_message(&normal(), false);
+    if crate::data::reset::failed() {
+        p.set_message(t("Couldn't delete everything, so the app lock stays on. Try again."), true);
+    } else {
+        p.set_message(&normal(), false);
+    }
     p.show_dots(lock::pin_length());
     let checking = Rc::new(Cell::new(false));
     let submit: Rc<dyn Fn()> = {
@@ -401,24 +405,23 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
     crate::ui::widgets::confirm(
         win,
         t("Forgot your PIN?"),
-        Some(t("The PIN can't be recovered, because it encrypts your saved API key and logins. PrintCtrl will remove Bambuddy and Spoolman with their API key and logins, and the printer data, pictures and notifications kept on this phone. Nothing changes on your servers or printers. If your phone has a screen lock, you'll confirm with it first.")),
-        t("Remove servers and reset"),
+        Some(t("The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, PrintCtrl erases:\n\n• Bambuddy and Spoolman with their API key and logins\n• the printer data, pictures and notifications kept here\n• PrintCtrl's other settings\n\nNothing changes on your servers or printers. PrintCtrl then starts again, as if it was just installed. You'll confirm with your phone's password first.")),
+        t("Continue"),
         true,
         move || {
-            let (win, p) = (win2.clone(), p.clone());
-            rt::spawn_local(async move {
-                // Only the phone's owner may reset it: the phone's own password, through its polkit prompt.
-                if !crate::data::guard::phone_password().await {
-                    p.set_message(t("Couldn't show the screen lock prompt"), true);
-                    return;
-                }
-                if !crate::data::reset::run() {
-                    p.set_message(t("Couldn't delete everything, so the app lock stays on. Try again."), true);
-                    return;
-                }
-                crate::app::on_unlocked();
-                SHOWN.with(|s| s.set(false));
-                win.nav().pop_to_tag("home");
+            let p = p.clone();
+            crate::ui::widgets::confirm(&win2, t("Erase it for good?"), Some(t("This can't be undone. PrintCtrl starts again, as if it was just installed.")), t("Erase everything"), true, move || {
+                let p = p.clone();
+                rt::spawn_local(async move {
+                    // Only the phone's owner may reset it: the phone's own password, through its polkit prompt.
+                    if !crate::data::guard::phone_password().await {
+                        p.set_message(t("Couldn't show the screen lock prompt"), true);
+                        return;
+                    }
+                    // Everything is deleted at the next start, which is now (reset.rs).
+                    crate::data::reset::start();
+                    p.set_message(t("Something went wrong"), true);
+                });
             });
         },
     );
@@ -437,7 +440,7 @@ pub enum Request {
 /// confirm it to turn the lock off. `done` runs after success.
 pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     let (title, intro) = match req {
-        Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, the only way back in is to set up your servers again.", &[("a0", &lock::PIN_MIN)])),
+        Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in PrintCtrl.", &[("a0", &lock::PIN_MIN)])),
         Request::Change => (t("Change app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN)])),
         Request::Disable => (t("Turn off app lock"), t("Enter your app PIN to turn the lock off.").to_string()),
     };

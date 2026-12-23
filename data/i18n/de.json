@@ -71,7 +71,6 @@
 "As soon as you leave the app": "Sobald du die App verlässt",
 "Ask for an app PIN (and optionally your fingerprint) when opening PrintCtrl. While locked, your API key and logins stay encrypted with the PIN": "Beim Öffnen von PrintCtrl eine App-PIN (und optional deinen Fingerabdruck) verlangen. Solange gesperrt, bleiben dein API-Schlüssel und deine Anmeldungen mit der PIN verschlüsselt",
 "At least {a0} digits, different from your phone's PIN.": "Mindestens {a0} Ziffern, anders als die PIN deines Handys.",
-"At least {a0} digits, different from your phone's PIN. If you forget it, the only way back in is to set up your servers again.": "Mindestens {a0} Ziffern, anders als die PIN deines Handys. Wenn du sie vergisst, kommst du nur wieder hinein, indem du deine Server neu einrichtest.",
 "At least {a0} digits, separate from your phone's PIN": "Mindestens {a0} Ziffern, getrennt von der PIN deines Handys",
 "Auxiliary": "Zusatzlüfter",
 "Average {a0}": "Durchschnitt {a0}",
@@ -545,7 +544,6 @@
 "Remove Bambuddy?": "Bambuddy entfernen?",
 "Remove Spoolman?": "Spoolman entfernen?",
 "Remove from the queue": "Aus der Warteschlange entfernen",
-"Remove servers and reset": "Server entfernen und zurücksetzen",
 "Remove tag {a0}": "Tag {a0} entfernen",
 "Remove this job?": "Diesen Auftrag entfernen?",
 "Remove this server": "Diesen Server entfernen",
@@ -701,7 +699,6 @@
 "The AMS is busy.": "Das AMS ist beschäftigt.",
 "The AMS reported an error and ended the cycle. Check the printer.": "Das AMS hat einen Fehler gemeldet und den Durchlauf beendet. Prüfe den Drucker.",
 "The AMS stops heating and cools down. You can start a new cycle any time.": "Das AMS hört auf zu heizen und kühlt ab. Du kannst jederzeit einen neuen Durchlauf starten.",
-"The PIN can't be recovered, because it encrypts your saved API key and logins. PrintCtrl will remove Bambuddy and Spoolman with their API key and logins, and the printer data, pictures and notifications kept on this phone. Nothing changes on your servers or printers. If your phone has a screen lock, you'll confirm with it first.": "Die PIN kann nicht wiederhergestellt werden, weil sie deinen gespeicherten API-Schlüssel und deine Anmeldungen verschlüsselt. PrintCtrl entfernt Bambuddy und Spoolman samt API-Schlüssel und Anmeldungen sowie die auf diesem Handy gespeicherten Druckerdaten, Bilder und Benachrichtigungen. Auf deinen Servern und Druckern ändert sich nichts. Wenn dein Smartphone eine Displaysperre hat, bestätigst du zuerst damit.",
 "The PINs didn't match. Start again.": "Die PINs stimmen nicht überein. Fang noch einmal an.",
 "The currency print costs are shown in. Bambuddy works out the costs from the prices you entered there, so this only changes the symbol, it doesn't convert amounts. To change it everywhere, set the currency in Bambuddy's settings.": "Die Währung, in der Druckkosten angezeigt werden. Bambuddy berechnet die Kosten aus den dort eingegebenen Preisen, daher ändert das hier nur das Symbol und rechnet keine Beträge um. Um sie überall zu ändern, stell die Währung in den Einstellungen von Bambuddy ein.",
 "The dashed line is the target temperature.": "Die gestrichelte Linie ist die Zieltemperatur.",
@@ -923,5 +920,11 @@
 "There's no space left": "Es ist kein Speicherplatz mehr frei",
 "The port is already in use": "Der Port wird bereits verwendet",
 "Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal.",
-"Sort: {a0}": "Sortierung: {a0}"
+"Sort: {a0}": "Sortierung: {a0}",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, PrintCtrl erases:\n\n• Bambuddy and Spoolman with their API key and logins\n• the printer data, pictures and notifications kept here\n• PrintCtrl's other settings\n\nNothing changes on your servers or printers. PrintCtrl then starts again, as if it was just installed. You'll confirm with your phone's password first.": "Die PIN lässt sich nicht wiederherstellen. Die App-Sperre kann nur zusammen mit allem verschwinden, was sie schützt. Auf diesem Handy löscht PrintCtrl:\n\n• Bambuddy und Spoolman samt API-Schlüssel und Anmeldungen\n• die hier gespeicherten Druckerdaten, Bilder und Benachrichtigungen\n• die übrigen Einstellungen von PrintCtrl\n\nAuf deinen Servern und Druckern ändert sich nichts. PrintCtrl startet danach neu, wie frisch installiert. Du bestätigst zuerst mit dem Passwort deines Handys.",
+"This can't be undone. PrintCtrl starts again, as if it was just installed.": "Das lässt sich nicht rückgängig machen. PrintCtrl startet neu, wie frisch installiert.",
+"Erase it for good?": "Endgültig löschen?",
+"Erase everything": "Alles löschen",
+"Continue": "Weiter",
+"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in PrintCtrl.": "Mindestens {a0} Ziffern, anders als die PIN deines Handys. Vergisst du sie, geht es nur weiter, wenn du alles in PrintCtrl löschst."
 }

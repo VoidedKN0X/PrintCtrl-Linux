@@ -54,7 +54,7 @@ Everything PrintCtrl for Android does, on a Linux phone:
   server by fingerprint; plain HTTP only after a warning; redirects to other servers refused.
 - **App lock** with its own PIN and optional fingerprint unlock (fprintd); API keys and logins are
   encrypted with a key in the keyring (gnome-keyring), and with the PIN while locked. "Forgot PIN?" asks for the phone's own
-  password and removes your servers before the lock goes off.
+  password and erases everything PrintCtrl keeps here, the lock last.
 - **Back up and restore** settings and servers to a file (never API keys or passwords).
 - **Ctrl Tonal look**, as in PrintCtrl 1.17 for Android: every screen built from deep tones of one
   colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one

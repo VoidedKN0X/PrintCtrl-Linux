@@ -374,15 +374,6 @@ fn reseal(seal: bool) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Removes both servers and their secrets ("Forgot PIN?").
-pub fn remove_all() {
-    {
-        let _g = FILE_LOCK.lock();
-        let _ = std::fs::remove_file(path());
-    }
-    after_change();
-}
-
 #[cfg(test)]
 mod tests {
     use super::normalize;
