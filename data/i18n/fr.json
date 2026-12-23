@@ -27,7 +27,7 @@
 "API keys and logins aren't in settings files. Enter them again so PrintCtrl can connect.": "Les clés API et identifiants ne sont pas dans les fichiers de paramètres. Saisissez-les à nouveau pour que PrintCtrl puisse se connecter.",
 "API keys, logins and trusted certificates aren't restored from settings files. Open the server, enter its key or login again and check its certificate's fingerprint, so PrintCtrl can connect.": "Les clés API, identifiants et certificats approuvés ne sont pas restaurés depuis les fichiers de paramètres. Ouvrez le serveur, saisissez à nouveau sa clé ou ses identifiants et vérifiez l'empreinte de son certificat, pour que PrintCtrl puisse se connecter.",
 "About": "À propos",
-"Active": "Actifs",
+"Active": "En cours",
 "Add Spoolman": "Ajouter Spoolman",
 "Add a file from Bambuddy's library, or share a 3MF from another app.": "Ajoutez un fichier de la bibliothèque de Bambuddy, ou partagez un 3MF depuis une autre application.",
 "Add a tag": "Ajouter une étiquette",
@@ -686,8 +686,8 @@
 "Target {a0}°": "Consigne {a0}°",
 "Tell me about": "Me prévenir pour",
 "Temperature": "Température",
-"Temperature history": "Historique des températures",
-"Temperature history · {a0}": "Historique des températures · {a0}",
+"Temperature history": "Températures",
+"Temperature history · {a0}": "Températures · {a0}",
 "Temperatures": "Températures",
 "Test and save": "Tester et enregistrer",
 "That code isn't a Spoolman label.": "Ce code n'est pas une étiquette Spoolman.",
@@ -802,7 +802,7 @@
 "Weight on the scale": "Poids sur la balance",
 "Weight set by hand: Bambuddy no longer updates it from the AMS.": "Poids saisi à la main : Bambuddy ne le met plus à jour depuis l'AMS.",
 "What each print took from this spool, as Bambuddy recorded it. PrintCtrl only shows it and never changes it.": "Ce que chaque impression a pris sur cette bobine, tel que Bambuddy l'a enregistré. PrintCtrl l'affiche seulement et ne le modifie jamais.",
-"What went wrong (optional)": "Ce qui n'a pas marché (facultatif)",
+"What went wrong (optional)": "Problème rencontré (facultatif)",
 "When a Spoolman spool drops below {a0} g, checked with the alerts above and right after a print": "Quand une bobine Spoolman passe sous {a0} g, vérifié avec les alertes ci-dessus et juste après une impression",
 "When an AMS 2 Pro or AMS HT is done drying (worked out by PrintCtrl, also with push)": "Quand un AMS 2 Pro ou AMS HT a fini de sécher (détecté par PrintCtrl, aussi avec le push)",
 "When something happens": "Quand il se passe quelque chose",
@@ -921,5 +921,7 @@
 "The file or folder doesn't exist": "Le fichier ou le dossier n'existe pas",
 "No permission to read or write there": "Pas d'autorisation de lire ou d'écrire à cet endroit",
 "There's no space left": "Il n'y a plus d'espace libre",
-"The port is already in use": "Le port est déjà utilisé"
+"The port is already in use": "Le port est déjà utilisé",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez.",
+"Sort: {a0}": "Tri : {a0}"
 }

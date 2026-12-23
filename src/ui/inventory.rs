@@ -222,7 +222,7 @@ fn round_action(icon: &str, label: &str, on: impl Fn() + 'static) -> gtk::Button
     let b = gtk::Button::builder().css_classes(["control-button"]).build();
     let c = gtk::Box::new(gtk::Orientation::Vertical, 4);
     c.append(&gtk::Image::from_icon_name(icon));
-    c.append(&gtk::Label::builder().label(label).wrap(true).justify(gtk::Justification::Center).css_classes(["caption"]).build());
+    c.append(&gtk::Label::builder().label(label).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).max_width_chars(10).css_classes(["caption"]).build());
     b.set_child(Some(&c));
     b.connect_clicked(move |_| on());
     b

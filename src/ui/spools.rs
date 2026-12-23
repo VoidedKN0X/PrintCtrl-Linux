@@ -41,6 +41,11 @@ fn sort_label(k: &str) -> &'static str {
     }
 }
 
+/// The order's name on its button, told apart from the filters next to it ("Material" is both).
+fn sort_chip(k: &str) -> String {
+    f("Sort: {a0}", &[("a0", &sort_label(k))])
+}
+
 fn spool_name(s: &Spool) -> String {
     let n = s.filament.display_name();
     if n.is_empty() { f("Spool {a0}", &[("a0", &s.id)]) } else { n }
@@ -275,7 +280,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
         list,
         more: more.clone(),
     });
-    let sort_b = gtk::Button::builder().label(sort_label(&b.sort.borrow())).css_classes(["chip-toggle", "selected-chip"]).build();
+    let sort_b = gtk::Button::builder().label(sort_chip(&b.sort.borrow())).css_classes(["chip-toggle", "selected-chip"]).build();
     let mat_b = gtk::Button::builder().label(t("Material")).css_classes(["chip-toggle"]).build();
     let loc_b = gtk::Button::builder().label(t("Location")).css_classes(["chip-toggle"]).build();
     let arch_b = gtk::ToggleButton::builder().label(t("Archived")).css_classes(["chip-toggle"]).build();
@@ -288,7 +293,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
             let (b2, btn2) = (b.clone(), btn.clone());
             let cur = b.sort.borrow().clone();
             widgets::choose(&w, t("Sort"), None, SORTS.iter().map(|s| (s.0.to_string(), sort_label(s.0).to_string())).collect(), Some(cur), move |k| {
-                btn2.set_label(sort_label(&k));
+                btn2.set_label(&sort_chip(&k));
                 prefs::update(|p| p.spool_sort = k.clone());
                 b2.sort.replace(k);
                 b2.refresh();
@@ -384,7 +389,7 @@ fn round_action(icon: &str, label: &str, danger: bool, on: impl Fn() + 'static) 
     }
     let c = gtk::Box::new(gtk::Orientation::Vertical, 4);
     c.append(&gtk::Image::from_icon_name(icon));
-    c.append(&gtk::Label::builder().label(label).css_classes(["caption"]).build());
+    c.append(&gtk::Label::builder().label(label).css_classes(["caption"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).max_width_chars(10).build());
     b.set_child(Some(&c));
     b.connect_clicked(move |_| on());
     b
