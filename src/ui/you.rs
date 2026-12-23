@@ -159,7 +159,7 @@ fn content(win: &Window) -> gtk::Box {
     };
     foot.append(&center(t("PrintCtrl is free and open source. Sponsor development on GitHub"), &["dim-label", "caption"]));
     foot.append(&center(&f("PrintCtrl {a0} · VKNXWorks", &[("a0", &env!("CARGO_PKG_VERSION"))]).to_uppercase(), &["mono", "dim-label", "caption"]));
-    foot.append(&center("GOOGLE-FREE · TELEMETRY-FREE · ARM64", &["lock-brand"]));
+    foot.append(&center(t("GOOGLE-FREE · TELEMETRY-FREE · ARM64"), &["lock-brand"]));
     body.append(&foot);
     body
 }
