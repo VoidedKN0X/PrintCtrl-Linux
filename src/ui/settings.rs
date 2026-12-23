@@ -125,7 +125,7 @@ fn content(win: &Window) -> gtk::Box {
 fn privacy_group(win: &Window, s: &prefs::Prefs) -> gtk::Box {
     let lock_on = lock::enabled();
     let footer = if lock_on && s.background_use() {
-        t("Notifications or the progress notification are on, so they can still reach your printers while PrintCtrl is locked: your API key and logins are then only encrypted with the Android Keystore, as without the app lock. Turn notifications and the progress notification off to keep them sealed with your PIN too. Pause and Resume in the progress notification keep working after you unlock your phone. PrintCtrl has no analytics or tracking.")
+        t("Notifications or the progress notification are on, so they can still reach your printers while PrintCtrl is locked: your API key and logins are then only encrypted with a key in the phone's keyring, as without the app lock. Turn notifications and the progress notification off to keep them sealed with your PIN too. Pause and Resume in the progress notification keep working after you unlock your phone. PrintCtrl has no analytics or tracking.")
     } else {
         t("PrintCtrl has no analytics or tracking. It only talks to your own Bambuddy and Spoolman servers.")
     };
@@ -144,7 +144,7 @@ fn privacy_group(win: &Window, s: &prefs::Prefs) -> gtk::Box {
         let w = win.clone();
         g.add(&widgets::nav_row(t("Change app PIN"), Some(&f("At least {a0} digits, separate from your phone's PIN", &[("a0", &lock::PIN_MIN)])), Some("dialog-password-symbolic"), move || lock_ui::pin_request(&w, lock_ui::Request::Change, || {})));
         let w = win.clone();
-        let bio = widgets::switch_row(t("Unlock with fingerprint"), Some(t("Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.")), Some("auth-fingerprint-symbolic"), lock::biometric_enabled(), move |on| {
+        let bio = widgets::switch_row(t("Unlock with fingerprint"), Some(t("Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.")), Some("auth-fingerprint-symbolic"), lock::biometric_enabled(), move |on| {
             if on == lock::biometric_enabled() {
                 return;
             }
