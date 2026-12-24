@@ -4,6 +4,10 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-24)
+
+Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, PrintCtrl could come back locked with no PIN that opened it, and you had to connect to your servers again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open PrintCtrl again.
+
 ## v1.0.17 (2026-12-24)
 
 Pull down to refresh now also works when your printers fit on one screen. Panels that load something after they open now grow with it, so nothing stays hidden below the edge.

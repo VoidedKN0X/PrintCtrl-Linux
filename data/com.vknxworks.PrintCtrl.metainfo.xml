@@ -86,6 +86,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.18" date="2026-12-24">
+      <description>
+        <p>Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, PrintCtrl could come back locked with no PIN that opened it, and you had to connect to your servers again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open PrintCtrl again.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.18</url>
+    </release>
     <release version="1.0.17" date="2026-12-24">
       <description>
         <p>Pull down to refresh now also works when your printers fit on one screen. Panels that load something after they open now grow with it, so nothing stays hidden below the edge.</p>
