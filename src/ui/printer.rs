@@ -841,6 +841,8 @@ fn pick_spool(pg: &Rc<Page>, ams: i64, slot: i64, slot_title: &str, material: Op
     let status = widgets::loading();
     body.append(&status);
     let d = widgets::sheet(&f("Spool for {a0}", &[("a0", &slot_title)]), &body);
+    // Stays this high while the search below narrows the list.
+    d.set_follows_content_size(false);
     d.set_content_height(620);
     // (id, name, facts, colours, material)
     type Item = (i64, String, Vec<String>, Vec<String>, String);

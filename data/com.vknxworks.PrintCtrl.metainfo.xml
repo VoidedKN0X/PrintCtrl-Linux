@@ -5,19 +5,46 @@
   <project_license>GPL-3.0-only</project_license>
   <name>PrintCtrl</name>
   <summary>Your Bambu Lab printers through Bambuddy, and your Spoolman spools</summary>
+  <summary xml:lang="nl">Je Bambu Lab-printers via Bambuddy, en je Spoolman-spoelen</summary>
+  <summary xml:lang="fr">Vos imprimantes Bambu Lab via Bambuddy, et vos bobines Spoolman</summary>
+  <summary xml:lang="de">Deine Bambu-Lab-Drucker über Bambuddy und deine Spoolman-Spulen</summary>
   <developer id="com.vknxworks">
     <name>VKNXWorks</name>
   </developer>
   <description>
     <p>PrintCtrl is the companion app for self-hosted Bambuddy (Bambu Lab print management) and Spoolman (filament inventory) servers. It talks only to your servers, never to the printers directly, and has no telemetry.</p>
+    <p xml:lang="nl">PrintCtrl is de app bij je zelf gehoste servers Bambuddy (beheer van Bambu Lab-prints) en Spoolman (filamentvoorraad). Het praat alleen met je eigen servers, nooit rechtstreeks met de printers, en heeft geen telemetrie.</p>
+    <p xml:lang="fr">PrintCtrl est l'app compagnon de vos serveurs auto-hébergés Bambuddy (gestion des impressions Bambu Lab) et Spoolman (stock de filaments). Elle ne parle qu'à vos serveurs, jamais directement aux imprimantes, et n'a pas de télémétrie.</p>
+    <p xml:lang="de">PrintCtrl ist die Begleit-App für selbst gehostete Server mit Bambuddy (Druckverwaltung für Bambu Lab) und Spoolman (Filamentbestand). Sie spricht nur mit deinen Servern, nie direkt mit den Druckern, und hat keine Telemetrie.</p>
     <p>It is the Linux version of PrintCtrl for Android. Written natively in Rust with GTK 4 and libadwaita for postmarketOS and other Linux phones with Phosh: no Android runtime, no emulation, no web view.</p>
+    <p xml:lang="nl">Het is de Linux-versie van PrintCtrl voor Android. Rechtstreeks in Rust geschreven met GTK 4 en libadwaita, voor postmarketOS en andere Linux-telefoons met Phosh: geen Android-runtime, geen emulatie, geen webweergave.</p>
+    <p xml:lang="fr">C'est la version Linux de PrintCtrl pour Android. Écrit nativement en Rust avec GTK 4 et libadwaita pour postmarketOS et les autres téléphones Linux avec Phosh : ni environnement Android, ni émulation, ni vue web.</p>
+    <p xml:lang="de">Es ist die Linux-Version von PrintCtrl für Android. Nativ in Rust mit GTK 4 und libadwaita geschrieben, für postmarketOS und andere Linux-Telefone mit Phosh: keine Android-Laufzeit, keine Emulation, keine Webansicht.</p>
     <ul>
       <li>Your printers with a live camera and controls</li>
+      <li xml:lang="nl">Je printers met livecamera en bediening</li>
+      <li xml:lang="fr">Vos imprimantes avec caméra en direct et commandes</li>
+      <li xml:lang="de">Deine Drucker mit Live-Kamera und Steuerung</li>
       <li>AMS and AMS lite, and printer messages</li>
+      <li xml:lang="nl">AMS en AMS lite, en berichten van de printer</li>
+      <li xml:lang="fr">AMS et AMS lite, et messages de l'imprimante</li>
+      <li xml:lang="de">AMS und AMS lite sowie Meldungen des Druckers</li>
       <li>Print queue, library, projects and archive</li>
+      <li xml:lang="nl">Printwachtrij, bibliotheek, projecten en archief</li>
+      <li xml:lang="fr">File d'impression, bibliothèque, projets et archives</li>
+      <li xml:lang="de">Druckwarteschlange, Bibliothek, Projekte und Archiv</li>
       <li>Spools from Spoolman</li>
+      <li xml:lang="nl">Spoelen uit Spoolman</li>
+      <li xml:lang="fr">Bobines de Spoolman</li>
+      <li xml:lang="de">Spulen aus Spoolman</li>
       <li>Notifications, also instant through ntfy</li>
+      <li xml:lang="nl">Meldingen, ook direct via ntfy</li>
+      <li xml:lang="fr">Notifications, aussi instantanées via ntfy</li>
+      <li xml:lang="de">Benachrichtigungen, auch sofort über ntfy</li>
       <li>App lock and settings backup</li>
+      <li xml:lang="nl">App-vergrendeling en back-up van de instellingen</li>
+      <li xml:lang="fr">Verrouillage de l'app et sauvegarde des réglages</li>
+      <li xml:lang="de">App-Sperre und Sicherung der Einstellungen</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.PrintCtrl.desktop</launchable>

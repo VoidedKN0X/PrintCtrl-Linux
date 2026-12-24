@@ -662,6 +662,8 @@ fn assign_sheet(win: &Window, spool: i64, reload: Rc<dyn Fn()>) {
         g.list.set_visible(false);
         body.append(&g.root);
     }
+    // Stays this high while the search below narrows the list.
+    d.set_follows_content_size(false);
     d.set_content_height(600);
     d.present(Some(win.widget()));
 }

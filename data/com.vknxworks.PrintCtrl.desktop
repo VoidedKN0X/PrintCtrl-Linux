@@ -2,7 +2,13 @@
 Type=Application
 Name=PrintCtrl
 GenericName=3D printer companion
+GenericName[nl]=App voor je 3D-printer
+GenericName[fr]=Compagnon d'imprimante 3D
+GenericName[de]=Begleiter für 3D-Drucker
 Comment=Your Bambu Lab printers through Bambuddy, and your Spoolman spools
+Comment[nl]=Je Bambu Lab-printers via Bambuddy, en je Spoolman-spoelen
+Comment[fr]=Vos imprimantes Bambu Lab via Bambuddy, et vos bobines Spoolman
+Comment[de]=Deine Bambu-Lab-Drucker über Bambuddy und deine Spoolman-Spulen
 Exec=printctrl %F
 Icon=com.vknxworks.PrintCtrl
 Terminal=false

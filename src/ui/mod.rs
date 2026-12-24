@@ -16,11 +16,13 @@ pub mod notifications;
 pub mod printer;
 pub mod printers;
 pub mod projects;
+pub mod pull;
 pub mod qr;
 pub mod queue;
 pub mod send;
 pub mod settings;
 pub mod setup;
+pub mod sheet;
 pub mod spools;
 pub mod release;
 #[cfg(feature = "testhooks")]

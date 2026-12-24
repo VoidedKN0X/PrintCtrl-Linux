@@ -313,11 +313,6 @@ pub fn tab(win: &Window, _header: &adw::HeaderBar) -> gtk::Widget {
 
 /// Pull past the top to refresh (PullToRefreshBox).
 pub fn pull_to_refresh(sc: &gtk::ScrolledWindow, on: impl Fn() + 'static) -> gtk::ScrolledWindow {
-    let on = Rc::new(on);
-    sc.connect_edge_overshot(move |_, pos| {
-        if pos == gtk::PositionType::Top {
-            on();
-        }
-    });
+    crate::ui::pull::on_pull(sc, on);
     sc.clone()
 }
