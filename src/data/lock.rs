@@ -189,6 +189,7 @@ pub fn too_easy(pin: &str) -> bool {
 
 /// Turns the lock on with `pin`, making a new vault key. The vault is open afterwards. Slow (PBKDF2).
 pub fn set_up(pin: &str) -> bool {
+    guard::ask_again();
     if !valid_pin(pin) {
         return false;
     }
@@ -211,6 +212,7 @@ pub fn set_up(pin: &str) -> bool {
 
 /// Changes the PIN while unlocked. The vault key stays the same.
 pub fn change_pin(new_pin: &str) -> bool {
+    guard::ask_again();
     if !valid_pin(new_pin) {
         return false;
     }
@@ -233,6 +235,7 @@ pub enum PinResult {
 
 /// Checks `pin` (slow on purpose; call it off the main thread). Every try is counted before it's checked.
 pub fn unlock_with_pin(pin: &str) -> PinResult {
+    guard::ask_again();
     if lockout_remaining() > 0 {
         return PinResult::LockedOut;
     }
@@ -361,7 +364,7 @@ pub fn disable() {
     keys::delete(keys::LOCK_BIOMETRIC);
     keys::delete(keys::LOCK_PEPPER);
     let _ = std::fs::remove_file(path());
-    guard::mark_clear(crate::app_id());
+    let _ = guard::mark_clear(crate::app_id());
     MARKED.store(false, std::sync::atomic::Ordering::SeqCst);
 }
 
