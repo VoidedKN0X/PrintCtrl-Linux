@@ -4,6 +4,10 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-24)
+
+Pull down to refresh now also works when your printers fit on one screen. Panels that load something after they open now grow with it, so nothing stays hidden below the edge.
+
 ## v1.0.16 (2026-12-23)
 
 "Forgot PIN?" now erases everything PrintCtrl keeps on this phone (servers, printer data, settings) and says exactly what goes, as on Android; cut off halfway, it finishes at the next start.
