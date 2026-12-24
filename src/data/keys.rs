@@ -46,41 +46,36 @@ static GETTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// The key `kind`, made (and stored) the first time when `create`. None when the keyring can't be used.
 pub fn get(kind: &'static str, create: bool) -> Option<[u8; 32]> {
+    find(kind, create).ok().flatten()
+}
+
+/// Like [get], but a keyring that didn't answer (Err) isn't the same as one that has no such key (None).
+pub fn find(kind: &'static str, create: bool) -> Result<Option<[u8; 32]>, ()> {
     // One lookup at a time: two stores loading at once must not each make (and store) a key.
     let _one_at_a_time = GETTING.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(k) = CACHE.lock().ok().and_then(|c| c.as_ref().and_then(|m| m.get(kind).copied())) {
-        return Some(k);
+        return Ok(Some(k));
     }
-    crate::debug(&format!("keys: asking the keyring for {kind}"));
     let key = block(async move {
-        // No answer from the keyring: never a new key then (it would replace the one the data is
-        // sealed with).
-        match ask(kind, Secret::Get).await? {
-            Some(s) => {
-                crate::debug("keys: keyring open");
-                let b = base64::engine::general_purpose::STANDARD.decode(&s).ok()?;
-                if b.len() != 32 {
-                    return None;
-                }
-                let mut k = [0u8; 32];
-                k.copy_from_slice(&b);
-                Some(k)
-            }
-            None if create => {
-                let mut k = [0u8; 32];
-                rand::thread_rng().fill_bytes(&mut k);
-                let v = base64::engine::general_purpose::STANDARD.encode(k);
-                ask(kind, Secret::Put { label: label(kind), value: v.into_bytes() }).await?;
-                Some(k)
-            }
-            None => None,
+        // A keyring that didn't answer is never taken for "no key yet": making a new key then would
+        // replace the one everything on disk is sealed with. Nor is an item that isn't a key of ours.
+        if let Some(s) = ask(kind, Secret::Get).await.ok_or(())? {
+            let b = base64::engine::general_purpose::STANDARD.decode(&s).map_err(|_| ())?;
+            return <[u8; 32]>::try_from(b.as_slice()).map(Some).map_err(|_| ());
         }
+        if !create {
+            return Ok(None);
+        }
+        let mut k = [0u8; 32];
+        rand::thread_rng().fill_bytes(&mut k);
+        let v = base64::engine::general_purpose::STANDARD.encode(k);
+        ask(kind, Secret::Put { label: label(kind), value: v.into_bytes() }).await.ok_or(())?;
+        Ok(Some(k))
     })?;
-    crate::debug("keys: got it");
-    if let Ok(mut c) = CACHE.lock() {
+    if let (Some(key), Ok(mut c)) = (key, CACHE.lock()) {
         c.get_or_insert_with(HashMap::new).insert(kind, key);
     }
-    Some(key)
+    Ok(key)
 }
 
 /// Deletes the key `kind` (turning the app lock off, fingerprint unlock off).

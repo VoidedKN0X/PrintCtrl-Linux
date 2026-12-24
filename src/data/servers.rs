@@ -247,6 +247,12 @@ pub fn secrets(kind: Kind) -> Secrets {
     Secrets { api_key: dec(&s.api_key), password: dec(&s.password) }
 }
 
+/// Whether a saved login can still only be read with the lock's key.
+pub fn needs_lock() -> bool {
+    let f = read_file();
+    [&f.bambuddy, &f.spoolman].iter().filter_map(|s| s.as_ref()).any(|s| [&s.api_key, &s.password].iter().any(|e| lock::needs_key(&keys::decrypt_secret(e))))
+}
+
 /// Whether any saved secret is sealed with the app lock (so it can't be read while locked).
 pub fn any_sealed() -> bool {
     has_sealed(&read_file())
@@ -352,6 +358,10 @@ pub fn unseal_all() -> anyhow::Result<()> {
 fn reseal(seal: bool) -> anyhow::Result<()> {
     let _g = FILE_LOCK.lock();
     let mut f = read_file();
+    // What the keyring can't open now reads as empty: never written back like that, nor taken for unsealed.
+    if keys::find(keys::CREDENTIALS, false).is_err() {
+        anyhow::bail!("{}", t("Couldn't open the keyring to keep your logins safe."));
+    }
     if lock::enabled() && !lock::is_open() && has_sealed(&f) {
         return Err(Locked.into());
     }
@@ -363,6 +373,10 @@ fn reseal(seal: bool) -> anyhow::Result<()> {
                 continue;
             }
             let plain = dec(e);
+            // Not readable now: kept as it is, never replaced by an empty one.
+            if plain.is_empty() {
+                continue;
+            }
             *e = enc(&plain, seal)?;
             changed = true;
         }
