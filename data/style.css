@@ -78,6 +78,8 @@ headerbar.tab-top { padding-left: 8px; padding-right: 14px; }
 .accent-text { color: var(--ctrl-accent-text); }
 .error-text { color: var(--error-color); }
 .warning-text { color: var(--ctrl-warning); }
+row.accent-subtitle .subtitle { color: var(--ctrl-accent-text); }
+row.critical-title .title, row.critical-subtitle .subtitle { color: var(--error-color); }
 .ok-text { color: var(--ctrl-ok); }
 .muted { color: var(--ctrl-muted); }
 .elite { color: #39FF14; font-family: monospace; }

@@ -11,6 +11,8 @@ pub mod home;
 pub mod images;
 pub mod inventory;
 pub mod library;
+pub mod cover;
+pub mod covered;
 pub mod lock;
 pub mod notifications;
 pub mod printer;

@@ -5,6 +5,7 @@
 //! host or from HTTPS to HTTP is refused, and plain HTTP is only used for an http:// address the user
 //! chose. Answers are size-limited, so a broken or hostile server can't fill the phone's memory.
 
+pub mod dial;
 pub mod bambuddy;
 pub mod camera;
 pub mod json;

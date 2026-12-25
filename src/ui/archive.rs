@@ -1298,6 +1298,18 @@ pub fn open_timelapse(win: &Window, id: i64) {
                 glib::ControlFlow::Continue
             });
             let guard = Rc::new(RefCell::new(guard.ok()));
+            let (pb, pb2, on) = (playbin.clone(), playbin.clone(), playing.clone());
+            crate::ui::covered::watch(
+                &p2,
+                move || {
+                    let _ = pb.set_state(gst::State::Paused);
+                },
+                move || {
+                    if on.get() {
+                        let _ = pb2.set_state(gst::State::Playing);
+                    }
+                },
+            );
             let (pb, g2) = (playbin.clone(), guard.clone());
             p2.connect_hidden(move |_| {
                 let _ = pb.set_state(gst::State::Null);

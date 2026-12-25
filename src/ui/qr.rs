@@ -77,6 +77,21 @@ pub fn scan(win: &Window, title: &str, hint: &str, on_result: impl Fn(Vec<u8>) +
         })
     };
     {
+        // The lock over it: the camera stops, and films again after unlocking.
+        let (p, p2) = (pipeline.clone(), pipeline.clone());
+        crate::ui::covered::watch(
+            &page,
+            move || {
+                if let Some(pl) = p.borrow().as_ref() {
+                    let _ = pl.set_state(gst::State::Null);
+                }
+            },
+            move || {
+                if let Some(pl) = p2.borrow().as_ref() {
+                    let _ = pl.set_state(gst::State::Playing);
+                }
+            },
+        );
         let pipeline = pipeline.clone();
         page.connect_hidden(move |_| {
             if let Some(pl) = { let v = pipeline.borrow_mut().take(); v } {
@@ -110,8 +125,8 @@ pub fn scan(win: &Window, title: &str, hint: &str, on_result: impl Fn(Vec<u8>) +
         return;
     }
     let mut started = None;
-    for src in ["pipewiresrc", "libcamerasrc", "v4l2src", "autovideosrc"] {
-        if gst::ElementFactory::find(src).is_none() {
+    for src in sources() {
+        if gst::ElementFactory::find(src.split(' ').next().unwrap_or(src)).is_none() {
             continue;
         }
         let desc = format!("{src} ! videoconvert ! videoscale ! video/x-raw,format=GRAY8,width=640,height=480,pixel-aspect-ratio=1/1 ! appsink name=sink max-buffers=1 drop=true sync=false");
@@ -206,6 +221,21 @@ pub fn capture(win: &Window, title: &str, on_photo: impl Fn(Vec<u8>) + 'static) 
     let pipeline: Rc<RefCell<Option<gst::Pipeline>>> = Default::default();
     let last: Rc<RefCell<Option<(i32, i32, usize, glib::Bytes)>>> = Default::default();
     {
+        // The lock over it: the camera stops, and films again after unlocking.
+        let (p, p2) = (pipeline.clone(), pipeline.clone());
+        crate::ui::covered::watch(
+            &page,
+            move || {
+                if let Some(pl) = p.borrow().as_ref() {
+                    let _ = pl.set_state(gst::State::Null);
+                }
+            },
+            move || {
+                if let Some(pl) = p2.borrow().as_ref() {
+                    let _ = pl.set_state(gst::State::Playing);
+                }
+            },
+        );
         let pipeline = pipeline.clone();
         page.connect_hidden(move |_| {
             if let Some(pl) = { let v = pipeline.borrow_mut().take(); v } {
@@ -234,8 +264,8 @@ pub fn capture(win: &Window, title: &str, on_photo: impl Fn(Vec<u8>) + 'static) 
         return;
     }
     let mut started = None;
-    for src in ["pipewiresrc", "libcamerasrc", "v4l2src", "autovideosrc"] {
-        if gst::ElementFactory::find(src).is_none() {
+    for src in sources() {
+        if gst::ElementFactory::find(src.split(' ').next().unwrap_or(src)).is_none() {
             continue;
         }
         let desc = format!("{src} ! videoconvert ! videoscale ! video/x-raw,format=RGBA,width=1280,height=960,pixel-aspect-ratio=1/1 ! appsink name=sink max-buffers=1 drop=true sync=false");
@@ -344,4 +374,12 @@ mod tests {
         // Nothing to read in a blank picture.
         assert_eq!(super::decode_grey(w, ROWS.len() * scale, &vec![255u8; px.len()], w), None);
     }
+}
+
+/// Where the pictures come from: the phone's camera, or in a test (PRINTCTRL_TEST_CAMERA) only a made-up one.
+fn sources() -> &'static [&'static str] {
+    if crate::test_env("PRINTCTRL_TEST_CAMERA").is_ok() {
+        return &["videotestsrc pattern=ball is-live=true"];
+    }
+    &["pipewiresrc", "libcamerasrc", "v4l2src", "autovideosrc"]
 }

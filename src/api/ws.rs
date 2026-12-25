@@ -49,10 +49,11 @@ pub async fn connect(api: &Api, mut u: url::Url) -> Result<(Reader, Writer), Api
     let headers = api.auth_headers();
     let host = u.host_str().ok_or(ApiError::Network)?.trim_matches(|c| c == '[' || c == ']').to_string();
     let port = u.port_or_known_default().unwrap_or(if https { 443 } else { 80 });
-    let tcp = tokio::time::timeout(std::time::Duration::from_secs(15), tokio::net::TcpStream::connect((host.as_str(), port)))
-        .await
-        .map_err(|_| ApiError::Timeout)?
-        .map_err(|e| if e.kind() == std::io::ErrorKind::ConnectionRefused { ApiError::Refused } else { ApiError::Network })?;
+    let tcp = super::dial::connect(&host, port, std::time::Duration::from_secs(15)).await.map_err(|e| match e.kind() {
+        std::io::ErrorKind::ConnectionRefused => ApiError::Refused,
+        std::io::ErrorKind::TimedOut => ApiError::Timeout,
+        _ => ApiError::Network,
+    })?;
     let _ = tcp.set_nodelay(true);
     let mut stream: Box<dyn Stream> = if https {
         let cfg = super::tls::client_config(api.pin());

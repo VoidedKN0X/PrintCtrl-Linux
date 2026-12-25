@@ -444,19 +444,23 @@ pub fn open(win: &Window, id: i64) {
     if prefs::load().keep_screen_on_camera {
         let cookie: Rc<Cell<u32>> = Rc::new(Cell::new(0));
         let (w, c) = (win.clone(), cookie.clone());
-        page.connect_shown(move |_| {
-            if let Some(app) = w.widget().application() {
+        let on = move || {
+            if let Some(app) = w.widget().application().filter(|_| c.get() == 0) {
                 c.set(app.inhibit(Some(w.widget()), gtk::ApplicationInhibitFlags::IDLE, Some(t("Printer camera"))));
             }
-        });
+        };
         let (w, c) = (win.clone(), cookie.clone());
-        page.connect_hidden(move |_| {
+        let off = move || {
             if let (Some(app), id) = (w.widget().application(), c.replace(0)) {
                 if id != 0 {
                     app.uninhibit(id);
                 }
             }
-        });
+        };
+        let (on2, off2) = (on.clone(), off.clone());
+        page.connect_shown(move |_| on2());
+        page.connect_hidden(move |_| off2());
+        crate::ui::covered::watch(&page, off, on);
     }
     let a = apply.clone();
     glib::idle_add_local_once(move || a(None));

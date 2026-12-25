@@ -464,13 +464,13 @@ fn ai_row(id: i64) -> gtk::Widget {
                 root.set_visible(v.is_some());
                 if let Some(v) = v {
                     let (label, class) = match v.verdict.as_str() {
-                        "safe" => (t("Looks fine"), "accent-title"),
-                        "warning" => (t("Something may be going wrong; worth a look"), "warning-title"),
-                        "failure" => (t("Looks like the print is failing"), "critical-title"),
+                        "safe" => (t("Looks fine"), "accent-subtitle"),
+                        "warning" => (t("Something may be going wrong; worth a look"), "warning-subtitle"),
+                        "failure" => (t("Looks like the print is failing"), "critical-subtitle"),
                         _ => (t("No verdict yet"), ""),
                     };
                     row.set_subtitle(label);
-                    for c in ["accent-title", "warning-title", "critical-title"] {
+                    for c in ["accent-subtitle", "warning-subtitle", "critical-subtitle"] {
                         row.remove_css_class(c);
                     }
                     if !class.is_empty() {
