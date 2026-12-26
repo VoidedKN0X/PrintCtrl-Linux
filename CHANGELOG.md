@@ -4,6 +4,10 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-26)
+
+When a change went out and no answer came, PrintCtrl no longer calls it a network error or a timeout: it says that it isn't known whether it was carried out, so check first before you do it again. A second tap could otherwise pause, move or start something twice. A web page that comes back instead of your server's answer, such as a proxy's sign-in page, no longer counts as done. When the app lock came on while "Turn off app lock" was still waiting for this phone's keyring, the lock could go off anyway; now it stays on. Checked with a stand-in server on a Fairphone 6 and on a PC with the phone's system; a real printer hasn't been tried.
+
 ## v1.0.20 (2026-12-26)
 
 Another app could bring up the page that sets a new PIN while the app lock was on; it can't any more (found by reading the code). Of the pages asked for while PrintCtrl is locked, only the last one opens after unlocking. Turning on "Unlock with fingerprint" asks for your PIN first. The PIN pages in Settings have a back button, and leaving one while the PIN is being checked no longer turns anything on or off afterwards. When something can't be saved, for example because the phone's storage is full, PrintCtrl says so. If the phone's keyring only answers while PrintCtrl is starting, the saved login is read again instead of being used empty; found by reading the code, not tried. Checked with stand-in servers and a stand-in fingerprint reader on the phone; a real Bambuddy or Spoolman and a real finger haven't been tried.
