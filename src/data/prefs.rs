@@ -154,7 +154,7 @@ pub fn cache_dir() -> PathBuf {
     gtk::glib::user_cache_dir().join("printctrl")
 }
 
-fn path() -> PathBuf {
+pub fn path() -> PathBuf {
     dir().join("settings.json")
 }
 
@@ -181,19 +181,29 @@ pub fn reload() -> Prefs {
 
 /// Reads the file directly, without any cache (Tokio threads).
 pub fn read() -> Prefs {
-    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice::<Prefs>(&b).ok()).unwrap_or_default().clamp()
+    read_from(&path())
+}
+
+/// Settings that are back at their start don't start anything in the background: what they said about it isn't
+/// known, and with the app lock on that also decides whether the logins are sealed with it. What could still be
+/// read of a damaged file counts.
+fn read_from(path: &std::path::Path) -> Prefs {
+    /// The one that is on at the start (notifications and push are off).
+    #[derive(Serialize, Deserialize, Default)]
+    #[serde(default)]
+    struct Said {
+        progress_notification: Option<bool>,
+    }
+    let (mut p, state) = crate::intact::load_checked::<Prefs>(path);
+    if state.suspect() {
+        p.progress_notification = crate::intact::load::<Said>(path).progress_notification == Some(true);
+    }
+    p.clamp()
 }
 
 pub fn save(p: &Prefs) {
-    let path = path();
-    if let Some(d) = path.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
     if let Ok(j) = serde_json::to_vec_pretty(p) {
-        let tmp = path.with_extension("json.tmp");
-        if std::fs::write(&tmp, j).is_ok() {
-            let _ = std::fs::rename(&tmp, &path);
-        }
+        let _ = crate::intact::write(&path(), &j);
     }
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
     let list: Vec<_> = WATCHERS
@@ -217,3 +227,35 @@ pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
     p
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn damaged_settings_run_nothing_in_the_background() {
+        let d = std::env::temp_dir().join(format!("printctrl-prefs-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("settings.json");
+        let background = |json: &str| {
+            std::fs::write(&f, json).unwrap();
+            read_from(&f).background_use()
+        };
+        // Nothing of it could be read, or not these two.
+        for damaged in ["", r#"{"notify_mode":"POLL","progress_noti"#, r#"{"theme":5}"#, r#"{"theme":5,"notify_mode":"OFF"}"#, r#"{"theme":5,"notify_mode":7,"progress_notification":"tr"}"#, r#"{"progress_notification":null}"#, r#"{"theme":5,"progress_notification":false}"#] {
+            assert!(!background(damaged), "{damaged}");
+        }
+        // It still says that they are on.
+        assert!(background(r#"{"theme":5,"progress_notification":true}"#) && background(r#"{"theme":5,"notify_mode":"PUSH"}"#));
+        // A good file, also one from before there was this setting.
+        assert!(background("{}") && background(r#"{"progress_notification":true}"#) && !background(r#"{"progress_notification":false}"#));
+        // Saved again after the damage: still off, and that is a good file.
+        std::fs::write(&f, "{").unwrap();
+        std::fs::write(&f, serde_json::to_vec(&read_from(&f)).unwrap()).unwrap();
+        assert!(!read_from(&f).background_use());
+        // There, but it can't be opened.
+        std::fs::remove_file(&f).unwrap();
+        std::fs::create_dir(&f).unwrap();
+        assert!(!read_from(&f).background_use());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+}

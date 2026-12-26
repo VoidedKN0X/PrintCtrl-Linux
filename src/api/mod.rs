@@ -5,6 +5,7 @@
 //! host or from HTTPS to HTTP is refused, and plain HTTP is only used for an http:// address the user
 //! chose. Answers are size-limited, so a broken or hostile server can't fill the phone's memory.
 
+pub mod sent_on;
 pub mod dial;
 pub mod bambuddy;
 pub mod camera;
@@ -15,6 +16,7 @@ pub mod tls;
 pub mod ws;
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -49,8 +51,12 @@ pub enum ApiError {
     TooLarge,
     CleartextBlocked(String),
     RedirectRefused(String),
+    /// A change that would have gone on as a GET, in words.
+    SentOn(String),
     /// PrintCtrl is locked and the API key is sealed.
     Locked,
+    /// The saved login couldn't be read: the keyring doesn't answer.
+    NoKey,
     /// The server isn't set up.
     NotConnected(Kind),
     /// Text meant for people, shown as is.
@@ -106,7 +112,9 @@ impl ApiError {
             ApiError::TooLarge => t("The server sent an unexpectedly large answer, so PrintCtrl didn't read it.").to_string(),
             ApiError::CleartextBlocked(h) => f("Blocked an unencrypted (HTTP) connection to {a0}.", &[("a0", h)]),
             ApiError::RedirectRefused(h) => f("Refused to send this request on to another server ({a0}).", &[("a0", h)]),
+            ApiError::SentOn(said) => said.clone(),
             ApiError::Locked => t("PrintCtrl is locked. Unlock it and try again.").to_string(),
+            ApiError::NoKey => t("This phone's keyring doesn't answer, so the saved sign-in can't be read now. Try again in a moment.").to_string(),
             ApiError::NotConnected(Kind::Bambuddy) => t("Bambuddy isn't connected.").to_string(),
             ApiError::NotConnected(Kind::Spoolman) => t("Spoolman isn't connected.").to_string(),
             ApiError::Message(m) => m.clone(),
@@ -114,6 +122,9 @@ impl ApiError {
         redact(m.trim())
     }
     pub fn from_reqwest(e: &reqwest::Error) -> ApiError {
+        if let Some(said) = sent_on::message(e) {
+            return ApiError::SentOn(said);
+        }
         if let Some(t) = tls_problem(e) {
             return t;
         }
@@ -183,6 +194,8 @@ struct Inner {
     http: reqwest::Client,
     /// No read timeout: uploads, camera streams.
     long: reqwest::Client,
+    changes: reqwest::Client,
+    long_changes: reqwest::Client,
     secrets: Secrets,
     username: String,
     pin: Option<String>,
@@ -198,17 +211,21 @@ struct Inner {
 pub struct Api(Arc<Inner>);
 
 static CLIENTS: Mutex<Option<HashMap<Kind, (Server, Api)>>> = Mutex::new(None);
+/// How often [forget_clients] was called.
+static FORGOTTEN: AtomicU64 = AtomicU64::new(0);
 
 /// Forgets every client (the app locked or unlocked, or servers or logins changed).
 pub fn forget_clients() {
     if let Ok(mut c) = CLIENTS.lock() {
+        FORGOTTEN.fetch_add(1, SeqCst);
         *c = None;
     }
 }
 
-/// True while the app is locked and the API key is sealed: no client until the next unlock.
+/// True while the app is locked and the API key is sealed: no client until the next unlock. Goes by
+/// the settings: looking at the secrets themselves asks the keyring, and the window would wait for that.
 pub fn blocked() -> bool {
-    crate::data::lock::enabled() && !crate::data::lock::is_open() && servers::any_sealed()
+    !crate::data::lock::is_open() && servers::seal_policy()
 }
 
 /// The client for the saved server of `kind` on the address in use, kept while it's unchanged.
@@ -217,41 +234,74 @@ pub fn client(kind: Kind) -> Option<Api> {
     if blocked() {
         return None;
     }
-    let mut guard = CLIENTS.lock().ok()?;
-    let map = guard.get_or_insert_with(HashMap::new);
-    if let Some((s, c)) = map.get(&kind) {
-        if *s == server {
-            return Some(c.clone());
-        }
+    let known = CLIENTS.lock().ok()?.as_ref().and_then(|m| m.get(&kind)).filter(|(s, _)| *s == server).map(|(_, c)| c.clone());
+    if known.is_some() {
+        return known;
     }
     let address = server.active_address()?.to_string();
-    let c = Api::new(kind, &address, servers::secrets(kind), &server.username, server.pin_for(&address));
+    let before = FORGOTTEN.load(SeqCst);
+    // (Without holding the list: this asks the keyring, and the window would wait for another thread's question.)
+    let secrets = servers::secrets(kind);
+    if (secrets.api_key.is_empty() && secrets.password.is_empty() && servers::unread(kind)) || servers::shut(kind, &secrets) {
+        return None;
+    }
+    let c = Api::new(kind, &address, secrets, &server.username, server.pin_for(&address));
+    let mut guard = CLIENTS.lock().ok()?;
+    if FORGOTTEN.load(SeqCst) != before {
+        // The app locked or the login changed meanwhile: this one is already old.
+        drop(guard);
+        return client(kind);
+    }
+    let map = guard.get_or_insert_with(HashMap::new);
+    // Two threads at once: both use the first one's.
+    if let Some((s, first)) = map.get(&kind) {
+        if *s == server {
+            return Some(first.clone());
+        }
+    }
     map.insert(kind, (server, c.clone()));
     Some(c)
 }
 
+/// Why there's no client.
+pub fn missing(kind: Kind) -> ApiError {
+    if blocked() {
+        ApiError::Locked
+    } else if servers::unread(kind) {
+        ApiError::NoKey
+    } else if servers::shut(kind, &servers::secrets(kind)) {
+        ApiError::Locked
+    } else {
+        ApiError::NotConnected(kind)
+    }
+}
+
 /// The Bambuddy client, or an error to show.
 pub fn bambuddy() -> Result<Api, ApiError> {
-    client(Kind::Bambuddy).ok_or(if blocked() { ApiError::Locked } else { ApiError::NotConnected(Kind::Bambuddy) })
+    client(Kind::Bambuddy).ok_or_else(|| missing(Kind::Bambuddy))
 }
 
 pub fn spoolman() -> Result<Api, ApiError> {
-    client(Kind::Spoolman).ok_or(if blocked() { ApiError::Locked } else { ApiError::NotConnected(Kind::Spoolman) })
+    client(Kind::Spoolman).ok_or_else(|| missing(Kind::Spoolman))
 }
 
 fn origin_of(u: &url::Url) -> String {
     format!("{}://{}:{}", u.scheme(), u.host_str().unwrap_or(""), u.port_or_known_default().unwrap_or(0))
 }
 
-pub fn http_client(pin: Option<String>, read_timeout: Option<u64>) -> reqwest::Client {
-    let policy = reqwest::redirect::Policy::custom(|attempt| {
+/// `changes`: for everything that isn't a GET ([sent_on]).
+pub fn http_client(pin: Option<String>, read_timeout: Option<u64>, changes: bool) -> reqwest::Client {
+    let policy = reqwest::redirect::Policy::custom(move |attempt| {
         // Credentials never follow a redirect to another server, nor from HTTPS to HTTP.
         let first = attempt.previous().first().cloned();
         if attempt.previous().len() > 5 {
             return attempt.error("too many redirects");
         }
         match first {
-            Some(f) if origin_of(&f) == origin_of(attempt.url()) => attempt.follow(),
+            Some(f) if origin_of(&f) == origin_of(attempt.url()) => match sent_on::refuse(&attempt).filter(|_| changes) {
+                Some(e) => attempt.error(e),
+                None => attempt.follow(),
+            },
             _ => {
                 let host = attempt.url().host_str().unwrap_or("").to_string();
                 attempt.error(format!("redirect refused: {host}"))
@@ -313,8 +363,10 @@ impl Api {
         Api(Arc::new(Inner {
             kind,
             base,
-            http: http_client(pin.clone(), Some(60)),
-            long: http_client(pin.clone(), None),
+            http: http_client(pin.clone(), Some(60), false),
+            long: http_client(pin.clone(), None, false),
+            changes: http_client(pin.clone(), Some(60), true),
+            long_changes: http_client(pin.clone(), None, true),
             secrets,
             username: username.to_string(),
             pin,
@@ -400,7 +452,8 @@ impl Api {
     pub async fn text(&self, method: reqwest::Method, path: &str, query: &[(&str, String)], body: Option<Value>) -> Result<String, ApiError> {
         let u = self.url(path, query);
         self.check_scheme(&u)?;
-        let mut req = self.request(&self.0.http, method, u);
+        let client = if method == reqwest::Method::GET { &self.0.http } else { &self.0.changes };
+        let mut req = self.request(client, method, u);
         if let Some(b) = body {
             req = req.header("Content-Type", "application/json").body(b.to_string());
         }
@@ -463,7 +516,7 @@ impl Api {
         self.check_scheme(&u)?;
         let part = reqwest::multipart::Part::bytes(data).file_name(name.to_string()).mime_str(mime).map_err(|_| ApiError::Network)?;
         let form = reqwest::multipart::Form::new().part("file", part);
-        let r = self.request(&self.0.long, reqwest::Method::POST, u).multipart(form).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
+        let r = self.request(&self.0.long_changes, reqwest::Method::POST, u).multipart(form).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
         let body = self.read_text(r).await?;
         self.parse(&body)
     }
@@ -471,7 +524,7 @@ impl Api {
     /// DELETE at an absolute URL on this server (a path segment that needs its own encoding).
     pub async fn delete_at(&self, u: url::Url) -> Result<(), ApiError> {
         self.check_scheme(&u)?;
-        let r = self.request(&self.0.http, reqwest::Method::DELETE, u).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
+        let r = self.request(&self.0.changes, reqwest::Method::DELETE, u).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
         self.read_text(r).await.map(|_| ())
     }
 
@@ -536,3 +589,52 @@ impl Api {
     }
 }
 
+
+#[cfg(test)]
+mod redirect_tests {
+    use super::*;
+
+    async fn send(base: &str, m: reqwest::Method) -> std::result::Result<(), String> {
+        let a = Api::new(Kind::Bambuddy, base, Secrets::default(), "", None);
+        a.send(m.as_str(), "old", &[], None).await.map(|_| ()).map_err(|e| e.message())
+    }
+
+    /// The two that have a request of their own.
+    #[tokio::test]
+    async fn an_upload_and_a_delete_too() {
+        let (base, seen) = sent_on::server(302, "/new", "{}");
+        let a = Api::new(Kind::Bambuddy, &base, Secrets::default(), "", None);
+        assert!(matches!(a.upload("old", &[], "x.3mf", b"x".to_vec(), "application/octet-stream").await, Err(ApiError::SentOn(_))));
+        assert!(matches!(a.delete_at(url::Url::parse(&format!("{base}/old")).unwrap()).await, Err(ApiError::SentOn(_))));
+        assert_eq!(seen.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_change_that_would_go_on_as_a_get_isnt_done() {
+        use reqwest::Method;
+        for status in [301, 302, 303] {
+            for m in [Method::DELETE, Method::POST, Method::PUT, Method::PATCH] {
+                let (base, seen) = sent_on::server(status, "/new", "{}");
+                let e = send(&base, m.clone()).await.unwrap_err();
+                assert!(e.contains("(127.0.0.1), so it wasn't carried out"), "{status} {m}: {e}");
+                // Sent once, and nothing went on.
+                let seen = seen.lock().unwrap();
+                assert!(seen.len() == 1 && seen[0].ends_with("/old"), "{seen:?}");
+            }
+        }
+        // With 307 and 308 the change itself goes on, and what is only read may always go on.
+        for (status, m) in [(307, Method::DELETE), (308, Method::POST), (302, Method::GET)] {
+            let (base, seen) = sent_on::server(status, "/new", "{}");
+            send(&base, m.clone()).await.unwrap();
+            let seen = seen.lock().unwrap();
+            assert!(seen.len() == 2 && seen[1] == format!("{m} /new"), "{seen:?}");
+        }
+        // To another server never, whatever the status.
+        for status in [301, 302, 303, 307, 308] {
+            let (other, there) = sent_on::server(200, "", "{}");
+            let (base, seen) = sent_on::server(status, &format!("{other}/new"), "{}");
+            assert!(send(&base, Method::POST).await.is_err());
+            assert!(seen.lock().unwrap().len() == 1 && there.lock().unwrap().is_empty());
+        }
+    }
+}

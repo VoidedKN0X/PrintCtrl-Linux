@@ -144,7 +144,9 @@ pub fn open(win: &Window, id: i64, confirm_stop: bool) {
             let st = live::state();
             let Some(lp) = live::printer(pg.id) else {
                 widgets::clear_box(&gone);
-                if st.loaded {
+                if let Some(e) = st.error.clone().filter(|_| st.loaded) {
+                    gone.append(&widgets::error_view(&anyhow::Error::new(e), live::refresh));
+                } else if st.loaded {
                     gone.append(&widgets::empty("printer-symbolic", t("Printer not found"), Some(t("It may have been removed or turned off in Bambuddy."))));
                 } else {
                     gone.append(&widgets::loading());

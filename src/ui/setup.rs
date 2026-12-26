@@ -28,6 +28,9 @@ pub fn welcome(win: &Window) -> adw::NavigationPage {
     body.append(&widgets::wordmark());
     body.append(&gtk::Label::builder().label("VKNXWORKS · CTRL").xalign(0.0).css_classes(["lock-brand"]).build());
     body.append(&widgets::text(t("Your Bambuddy printers and Spoolman spools in one app. Connect the server you use; you can add the other one later from the You page (tap your profile picture)."), &[]));
+    if let Some(why) = crate::ui::backup_whole::why_empty(&servers::path(), false) {
+        body.append(&widgets::text(why, &["error-text"]));
+    }
     for (kind, icon, sub) in [(Kind::Bambuddy, "printer-symbolic", t("Printers, live camera, controls and errors")), (Kind::Spoolman, "package-x-generic-symbolic", t("Filament spools and what's left on them"))] {
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 14);
         let ic = gtk::Image::builder().icon_name(icon).pixel_size(24).css_classes(["accent-text"]).valign(gtk::Align::Center).build();

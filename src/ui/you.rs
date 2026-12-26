@@ -62,7 +62,11 @@ pub fn switch_address_bar(kind: Kind) -> Option<gtk::Widget> {
     b.append(&l);
     let btn = gtk::Button::builder().label(if other == 0 { t("Use first address") } else { t("Use second address") }).css_classes(["flat"]).valign(gtk::Align::Center).build();
     btn.connect_clicked(move |_| {
-        let _ = servers::set_active(kind, other);
+        if let Err(e) = servers::set_active(kind, other)
+            && let Some(w) = Window::current()
+        {
+            w.toast(&crate::plain::cause(&e.to_string()));
+        }
     });
     b.append(&btn);
     Some(b.upcast())

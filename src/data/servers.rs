@@ -153,28 +153,26 @@ impl File {
 
 static FILE_LOCK: Mutex<()> = Mutex::new(());
 
-fn path() -> std::path::PathBuf {
+pub fn path() -> std::path::PathBuf {
     prefs::dir().join("servers.json")
 }
 
 fn read_file() -> File {
-    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::intact::load(&path())
 }
 
 fn write_file(f: &File) -> anyhow::Result<()> {
-    let p = path();
-    if let Some(d) = p.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    let tmp = p.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(f)?)?;
-    std::fs::rename(&tmp, &p)?;
+    crate::intact::write(&path(), &serde_json::to_vec_pretty(f)?)?;
     Ok(())
 }
 
 /// Whether secrets are sealed with the app lock when saved: lock on, nothing in the background.
 pub fn seal_policy() -> bool {
-    lock::enabled() && !prefs::read().background_use()
+    policy(lock::enabled(), &prefs::read())
+}
+
+fn policy(lock_on: bool, p: &prefs::Prefs) -> bool {
+    lock_on && !p.background_use()
 }
 
 fn enc(plain: &str, seal: bool) -> anyhow::Result<String> {
@@ -247,15 +245,25 @@ pub fn secrets(kind: Kind) -> Secrets {
     Secrets { api_key: dec(&s.api_key), password: dec(&s.password) }
 }
 
+/// The app is locked and `s`, the saved login of `kind`, reads as empty: a request without it would only be refused,
+/// whatever the settings say about sealing.
+pub fn shut(kind: Kind, s: &Secrets) -> bool {
+    lock::enabled() && !lock::is_open() && read_file().get(kind).as_ref().is_some_and(|of| reads_empty(of, s))
+}
+
+fn reads_empty(of: &Stored, s: &Secrets) -> bool {
+    [(&of.api_key, &s.api_key), (&of.password, &s.password)].iter().any(|(stored, read)| !stored.is_empty() && read.is_empty())
+}
+
+/// A saved login is there, but the keyring didn't give the key to read it. (After an attempt to read it.)
+pub fn unread(kind: Kind) -> bool {
+    keys::credentials_missing() && read_file().get(kind).as_ref().is_some_and(|s| !(s.api_key.is_empty() && s.password.is_empty()))
+}
+
 /// Whether a saved login can still only be read with the lock's key.
 pub fn needs_lock() -> bool {
     let f = read_file();
     [&f.bambuddy, &f.spoolman].iter().filter_map(|s| s.as_ref()).any(|s| [&s.api_key, &s.password].iter().any(|e| lock::needs_key(&keys::decrypt_secret(e))))
-}
-
-/// Whether any saved secret is sealed with the app lock (so it can't be read while locked).
-pub fn any_sealed() -> bool {
-    has_sealed(&read_file())
 }
 
 /// Reads the servers again and tells every screen.
@@ -322,6 +330,10 @@ pub fn remove(kind: Kind) -> anyhow::Result<()> {
         let _g = FILE_LOCK.lock();
         let mut f = read_file();
         *f.get_mut(kind) = None;
+        // (The last sign-in takes what was kept of a damaged list along.)
+        if f.bambuddy.is_none() && f.spoolman.is_none() && !super::kept_copies::delete(&path()) {
+            return Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied).into());
+        }
         write_file(&f)?;
     }
     after_change();
@@ -365,6 +377,15 @@ fn reseal(seal: bool) -> anyhow::Result<()> {
     if lock::enabled() && !lock::is_open() && has_sealed(&f) {
         return Err(Locked.into());
     }
+    if reseal_in(&mut f, seal)? {
+        write_file(&f)?;
+    }
+    crate::api::forget_clients();
+    Ok(())
+}
+
+/// Whether anything changed.
+fn reseal_in(f: &mut File, seal: bool) -> anyhow::Result<bool> {
     let mut changed = false;
     for k in [Kind::Bambuddy, Kind::Spoolman] {
         let Some(s) = f.get_mut(k).as_mut() else { continue };
@@ -381,16 +402,35 @@ fn reseal(seal: bool) -> anyhow::Result<()> {
             changed = true;
         }
     }
-    if changed {
-        write_file(&f)?;
-    }
-    crate::api::forget_clients();
-    Ok(())
+    Ok(changed)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::normalize;
+    use super::*;
+
+    #[test]
+    fn a_sealed_login_stays_sealed_and_is_never_sent_empty() {
+        let _one = lock::ONE.lock().unwrap_or_else(|e| e.into_inner());
+        keys::remember(keys::CREDENTIALS, [3; 32]);
+        lock::open_with([5; 32]);
+        let mut f = File { bambuddy: Some(Stored { api_key: enc("bb_key", true).unwrap(), ..Default::default() }), spoolman: None };
+        let was = f.bambuddy.clone().unwrap().api_key;
+        assert!(has_sealed(&f));
+        // Damaged settings: as with everything in the background off.
+        let damaged = prefs::Prefs { progress_notification: false, ..Default::default() };
+        assert!(policy(true, &damaged) && !policy(false, &damaged) && !policy(true, &prefs::Prefs::default()));
+        assert!(!reseal_in(&mut f, policy(true, &damaged)).unwrap());
+        assert_eq!(f.bambuddy.as_ref().unwrap().api_key, was);
+        // Open it can be read, locked it can't: then there is no client with an empty key.
+        let read = |f: &File| Secrets { api_key: dec(&f.bambuddy.as_ref().unwrap().api_key), password: String::new() };
+        assert_eq!(read(&f).api_key, "bb_key");
+        assert!(!reads_empty(f.bambuddy.as_ref().unwrap(), &read(&f)));
+        lock::close();
+        assert!(read(&f).api_key.is_empty() && reads_empty(f.bambuddy.as_ref().unwrap(), &read(&f)));
+        // Without a login (a Spoolman with none) there is nothing to miss.
+        assert!(!reads_empty(&Stored::default(), &Secrets::default()));
+    }
 
     #[test]
     fn addresses() {

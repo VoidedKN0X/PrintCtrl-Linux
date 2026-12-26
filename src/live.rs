@@ -141,11 +141,12 @@ pub fn held_by(holder: &str) -> bool {
 
 /// Pull to refresh.
 pub fn refresh() {
-    TASK.with(|t| {
-        if let Some((_, _, tx)) = t.borrow().as_ref() {
-            let _ = tx.send(());
-        }
-    });
+    let running = TASK.with(|t| t.borrow().as_ref().map(|(_, _, tx)| tx.send(())).is_some());
+    // Nothing runs while the saved key couldn't be read: "Retry" reads it again.
+    if !running && !api::blocked() && HOLDERS.with(|h| !h.borrow().is_empty()) {
+        crate::data::guard::ask_again();
+        start();
+    }
 }
 
 /// The server or its settings changed (or the app locked or unlocked): start again.
@@ -162,13 +163,13 @@ pub fn restart() {
 fn start() {
     let Some(api) = api::client(crate::data::servers::Kind::Bambuddy) else {
         let none = crate::data::servers::get(crate::data::servers::Kind::Bambuddy).is_none();
+        let why = (!none).then(|| api::missing(crate::data::servers::Kind::Bambuddy));
         STATE.with(|s| {
             let mut s = s.borrow_mut();
-            s.loaded = none;
+            // (Said on the page, not waited for. Behind the lock nothing is.)
+            s.loaded = none || matches!(why, Some(ApiError::NoKey));
             s.live = false;
-            if !none {
-                s.error = Some(ApiError::Locked);
-            }
+            s.error = why;
         });
         TASK.with(|t| t.replace(None));
         changed();

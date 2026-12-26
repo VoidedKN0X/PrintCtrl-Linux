@@ -8,6 +8,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use serde_json::{Value, json};
 
+use crate::ui::backup_whole;
 use crate::data::servers::{self, Kind, Server};
 use crate::data::{lock, prefs};
 use crate::i18n::{f, p, t};
@@ -401,22 +402,45 @@ fn apply_restore(win: &Window, v: &Value) {
     }
 }
 
+/// What the file is made of, each with what is said when some of it couldn't be read.
+fn made_of() -> [(std::path::PathBuf, &'static str); 2] {
+    [(crate::data::prefs::path(), t("Settings: some are back to what they were at the start. Check them.")), (crate::data::servers::path(), t("Servers: some may be missing. Add them again."))]
+}
+
+/// False, with the reason shown, while something of it can't be opened.
+fn can(win: &Window, title: &str) -> bool {
+    backup_whole::can(win.widget(), title, &made_of(), false)
+}
+
 fn backup_group(win: &Window) -> gtk::Box {
     let g = Group::new(Some(t("Backup"))).with_footer(t("The file holds your settings and server addresses, but no API keys, passwords or proxy logins: after restoring on another phone you enter those again. On this phone, a server at the same address keeps its key."));
     let w = win.clone();
     g.add(&widgets::nav_row(t("Back up settings"), Some(t("Save them as a file, for example in Downloads or a cloud folder")), Some("document-save-symbolic"), move || {
+        if !can(&w, t("No file was written")) {
+            return;
+        }
         let day = gtk::glib::DateTime::now_local().ok().and_then(|d| d.format("%Y-%m-%d").ok()).map(|s| s.to_string()).unwrap_or_default();
         let d = gtk::FileDialog::builder().title(t("Back up settings")).initial_name(format!("printctrl-settings-{day}.json")).build();
         lock_ui::expect_return();
         let w2 = w.clone();
         d.save(Some(w.widget()), gtk::gio::Cancellable::NONE, move |r| {
             let Ok(file) = r else { return };
-            let ok = file.path().is_some_and(|p| std::fs::write(p, export(&prefs::load())).is_ok());
+            let text = export(&prefs::load());
+            if !can(&w2, t("No file was written")) {
+                return;
+            }
+            let ok = file.path().is_some_and(|p| crate::data::save_as::write(&p, text.as_bytes()).is_ok());
+            if ok && backup_whole::said_missing(w2.widget(), &made_of()) {
+                return;
+            }
             w2.toast(if ok { t("Settings saved") } else { t("Couldn't save the file") });
         });
     }));
     let w = win.clone();
     g.add(&widgets::nav_row(t("Restore settings"), Some(t("Load a settings file saved before")), Some("document-open-symbolic"), move || {
+        if !can(&w, t("Nothing was restored")) {
+            return;
+        }
         let d = gtk::FileDialog::builder().title(t("Restore settings")).build();
         lock_ui::expect_return();
         let w2 = w.clone();

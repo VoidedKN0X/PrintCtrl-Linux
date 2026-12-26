@@ -189,19 +189,19 @@ pub fn card(win: &Window, p: &LivePrinter) -> gtk::Widget {
             head.append(&phase_chip(phase));
             b.append(&head);
             if let Some(s) = &p.status {
-                if matches!(phase, Phase::Finished | Phase::Failed) {
-                    if let Some(job) = s.job_name() {
-                        let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-                        row.append(&cover(p, 56));
-                        let texts = gtk::Box::new(gtk::Orientation::Vertical, 6);
-                        texts.set_hexpand(true);
-                        texts.set_valign(gtk::Align::Center);
-                        texts.append(&gtk::Label::builder().label(&job).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
-                        texts.append(&widgets::progress(s.progress.unwrap_or(0.0) / 100.0, ""));
-                        texts.append(&widgets::meta_row(&job_facts(p), &[]));
-                        row.append(&texts);
-                        b.append(&row);
-                    }
+                if matches!(phase, Phase::Finished | Phase::Failed)
+                    && let Some(job) = s.job_name()
+                {
+                    let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+                    row.append(&cover(p, 56));
+                    let texts = gtk::Box::new(gtk::Orientation::Vertical, 6);
+                    texts.set_hexpand(true);
+                    texts.set_valign(gtk::Align::Center);
+                    texts.append(&gtk::Label::builder().label(&job).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
+                    texts.append(&widgets::progress(s.progress.unwrap_or(0.0) / 100.0, ""));
+                    texts.append(&widgets::meta_row(&job_facts(p), &[]));
+                    row.append(&texts);
+                    b.append(&row);
                 }
                 if s.connected {
                     b.append(&temps_row(s));
@@ -261,7 +261,7 @@ pub fn tab(win: &Window, _header: &adw::HeaderBar) -> gtk::Widget {
             sig.replace(new_sig);
             widgets::clear_box(&list);
             cards.borrow_mut().clear();
-            if s.error.is_some() && s.loaded {
+            if s.loaded && s.error.as_ref().is_some_and(|e| !matches!(e, crate::api::ApiError::NoKey)) {
                 if let Some(bar) = crate::ui::you::switch_address_bar(Kind::Bambuddy) {
                     list.append(&bar);
                 }

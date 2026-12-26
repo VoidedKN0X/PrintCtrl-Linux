@@ -195,7 +195,9 @@ impl Browser {
                 Err(e) => {
                     if me.items.borrow().is_empty() {
                         widgets::clear_box(&me.list);
-                        if let Some(bar) = crate::ui::you::switch_address_bar(Kind::Spoolman) {
+                        if !matches!(e, crate::api::ApiError::NoKey)
+                            && let Some(bar) = crate::ui::you::switch_address_bar(Kind::Spoolman)
+                        {
                             me.list.append(&bar);
                         }
                         let m2 = me.clone();

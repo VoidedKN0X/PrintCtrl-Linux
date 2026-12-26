@@ -64,7 +64,7 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
         let (st, n) = (stack.clone(), *name);
         b.connect_clicked(move |_| {
             if st.visible_child_name().as_deref() != Some(n) {
-                crate::app::haptic("button-pressed");
+                crate::app::haptic(crate::haptic::TOUCH);
             } else if let Some(page) = st.visible_child() {
                 // The tab you are on: back to the top of its list.
                 to_top(&page);
@@ -159,11 +159,11 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     }
     if let Ok(p) = crate::test_env("PRINTCTRL_PAGE") {
         let w = win.clone();
-        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
-            for one in p.split(',') {
-                crate::ui::open_target(&w, one);
-            }
-        });
+        // (Several, with commas: one every 5 s.)
+        for (i, one) in p.split(',').enumerate() {
+            let (w, one) = (w.clone(), one.to_string());
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(900 + 5000 * i as u64), move || crate::ui::open_target(&w, &one));
+        }
     }
     // Testing hook: PRINTCTRL_EGG=1 plays the print-finished easter egg once the screen is up.
     if crate::test_env("PRINTCTRL_EGG").is_ok() {

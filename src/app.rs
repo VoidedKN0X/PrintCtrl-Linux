@@ -3,35 +3,11 @@
 //! or the progress notification needs them, locking and unlocking, and forgetting what was kept from
 //! a server that was removed.
 
-use std::cell::RefCell;
-
-use gtk::prelude::*;
-use gtk::{gio, glib};
-
 use crate::data::{prefs, servers};
-
-thread_local! {
-    static FEEDBACK: RefCell<Option<gio::DBusProxy>> = const { RefCell::new(None) };
-}
 
 /// A short vibration through feedbackd (Android's haptic feedback). Does nothing without feedbackd.
 pub fn haptic(event: &'static str) {
-    let have = FEEDBACK.with(|f| f.borrow().clone());
-    let send = move |p: &gio::DBusProxy| {
-        let hints = glib::VariantDict::new(None).end();
-        p.call("TriggerFeedback", Some(&(crate::app_id(), event, hints, -1i32).to_variant()), gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
-    };
-    match have {
-        Some(p) => send(&p),
-        None => {
-            gio::DBusProxy::for_bus(gio::BusType::Session, gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES | gio::DBusProxyFlags::DO_NOT_CONNECT_SIGNALS, None, "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", gio::Cancellable::NONE, move |r| {
-                if let Ok(p) = r {
-                    send(&p);
-                    FEEDBACK.with(|f| f.replace(Some(p)));
-                }
-            });
-        }
-    }
+    crate::haptic::haptic(crate::app_id(), event);
 }
 
 /// Called once at start-up.
@@ -103,7 +79,7 @@ pub fn on_hidden() {
 /// Locked: the key is gone from memory; with a sealed API key the clients drop it too. Pictures and
 /// timelapses cached on disk are removed.
 pub fn on_locked() {
-    if servers::any_sealed() {
+    if servers::seal_policy() {
         crate::live::restart();
         crate::ui::camera::reset();
     }
