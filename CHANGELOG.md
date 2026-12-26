@@ -4,6 +4,10 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-26)
+
+A damaged settings or server file is kept aside and reported, and the app lock stays on when its file is damaged. With the app lock on, saved logins that are locked with your PIN stay that way when the settings are damaged. While the phone's keyring doesn't answer, PrintCtrl says so instead of keeping you waiting, and saves nothing unencrypted. Switching to the second address says so when it couldn't be saved. A change that the server sends on to another address is no longer taken for done. Saving settings to a file no longer cuts an older file short when the phone is full. The PIN keys stay in place when the text above them changes. **New:** short vibrations in the same places as on Android; they follow the phone's feedback setting. Checked on a Fairphone 6 with a test server. Not tried: a real Bambuddy or Spoolman, scanning a QR code and the fingerprint; the vibrations were seen as requests to the phone, not felt.
+
 ## v1.0.18 (2026-12-24)
 
 Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, PrintCtrl could come back locked with no PIN that opened it, and you had to connect to your servers again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open PrintCtrl again.
