@@ -49,6 +49,11 @@ pub enum ApiError {
     Tls(String),
     Network,
     TooLarge,
+    /// A change went out and no answer came: it may have been carried out.
+    NoAnswer,
+    /// A change was answered with a web page, such as the sign-in page of a proxy in front of the server: the
+    /// server itself most likely never got it.
+    WebPage,
     CleartextBlocked(String),
     RedirectRefused(String),
     /// A change that would have gone on as a GET, in words.
@@ -110,6 +115,8 @@ impl ApiError {
             ApiError::Tls(m) => f("Secure connection failed: {a0}", &[("a0", m)]),
             ApiError::Network => t("Network error").to_string(),
             ApiError::TooLarge => t("The server sent an unexpectedly large answer, so PrintCtrl didn't read it.").to_string(),
+            ApiError::NoAnswer => t("The server didn't answer, so it isn't known whether this was carried out. Check first before you do it again.").to_string(),
+            ApiError::WebPage => t("A web page answered instead of your server, so this was probably not done.").to_string(),
             ApiError::CleartextBlocked(h) => f("Blocked an unencrypted (HTTP) connection to {a0}.", &[("a0", h)]),
             ApiError::RedirectRefused(h) => f("Refused to send this request on to another server ({a0}).", &[("a0", h)]),
             ApiError::SentOn(said) => said.clone(),
@@ -156,6 +163,13 @@ impl ApiError {
             cur = c.source();
         }
         ApiError::Network
+    }
+    /// The same for a change: only a connection that couldn't be made says that it wasn't carried out.
+    fn of_change(e: &reqwest::Error) -> ApiError {
+        match ApiError::from_reqwest(e) {
+            ApiError::Network | ApiError::Timeout if !e.is_connect() && !e.is_redirect() && !e.is_builder() => ApiError::NoAnswer,
+            e => e,
+        }
     }
     /// The server answered a key permission problem.
     pub fn is_forbidden(&self) -> bool {
@@ -460,6 +474,12 @@ impl Api {
 
     /// Sends a request and returns the body as text, or the error status.
     pub async fn text(&self, method: reqwest::Method, path: &str, query: &[(&str, String)], body: Option<Value>) -> Result<String, ApiError> {
+        let change = method != reqwest::Method::GET;
+        self.text_of(method, path, query, body, change).await
+    }
+
+    /// `change`: it does something on the server, so no answer means that this isn't known.
+    async fn text_of(&self, method: reqwest::Method, path: &str, query: &[(&str, String)], body: Option<Value>, change: bool) -> Result<String, ApiError> {
         let u = self.url(path, query);
         self.check_scheme(&u)?;
         let client = if method == reqwest::Method::GET { &self.0.http } else { &self.0.changes };
@@ -467,8 +487,25 @@ impl Api {
         if let Some(b) = body {
             req = req.header("Content-Type", "application/json").body(b.to_string());
         }
+        if change {
+            return self.answer_to_change(req).await;
+        }
         let r = req.send().await.map_err(|e| ApiError::from_reqwest(&e))?;
         self.read_text(r).await
+    }
+
+    /// Sends a change, once, and returns the server's answer to it.
+    async fn answer_to_change(&self, req: reqwest::RequestBuilder) -> Result<String, ApiError> {
+        let r = req.send().await.map_err(|e| ApiError::of_change(&e))?;
+        // (An answer that breaks off says nothing about it.)
+        let body = self.read_text(r).await.map_err(|e| if matches!(e, ApiError::Network | ApiError::Timeout) { ApiError::NoAnswer } else { e })?;
+        if body.trim_start().starts_with('<') { Err(ApiError::WebPage) } else { Ok(body) }
+    }
+
+    /// A POST that only asks for something (a token).
+    pub async fn ask(&self, path: &str) -> Result<Value, ApiError> {
+        let text = self.text_of(reqwest::Method::POST, path, &[], Some(serde_json::json!({})), false).await?;
+        self.parse(&text)
     }
 
     async fn read_text(&self, r: reqwest::Response) -> Result<String, ApiError> {
@@ -526,16 +563,14 @@ impl Api {
         self.check_scheme(&u)?;
         let part = reqwest::multipart::Part::bytes(data).file_name(name.to_string()).mime_str(mime).map_err(|_| ApiError::Network)?;
         let form = reqwest::multipart::Form::new().part("file", part);
-        let r = self.request(&self.0.long_changes, reqwest::Method::POST, u).multipart(form).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
-        let body = self.read_text(r).await?;
+        let body = self.answer_to_change(self.request(&self.0.long_changes, reqwest::Method::POST, u).multipart(form)).await?;
         self.parse(&body)
     }
 
     /// DELETE at an absolute URL on this server (a path segment that needs its own encoding).
     pub async fn delete_at(&self, u: url::Url) -> Result<(), ApiError> {
         self.check_scheme(&u)?;
-        let r = self.request(&self.0.changes, reqwest::Method::DELETE, u).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
-        self.read_text(r).await.map(|_| ())
+        self.answer_to_change(self.request(&self.0.changes, reqwest::Method::DELETE, u)).await.map(|_| ())
     }
 
     /// Bytes from an absolute URL on this server (pictures), with the credentials.
@@ -646,5 +681,62 @@ mod redirect_tests {
             assert!(send(&base, Method::POST).await.is_err());
             assert!(seen.lock().unwrap().len() == 1 && there.lock().unwrap().is_empty());
         }
+    }
+}
+
+#[cfg(test)]
+mod no_answer_tests {
+    use super::*;
+    use std::sync::atomic::AtomicU32;
+
+    /// A server on this computer that gives `answer` to everything and closes; and how many requests it got.
+    fn stand_in(answer: &'static str) -> (Api, Arc<AtomicU32>) {
+        use std::io::{Read, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let (base, n) = (format!("http://{}", l.local_addr().unwrap()), Arc::new(AtomicU32::new(0)));
+        let n2 = n.clone();
+        std::thread::spawn(move || {
+            for mut c in l.incoming().flatten() {
+                let (mut all, mut b) = (Vec::<u8>::new(), [0u8; 4096]);
+                let _ = c.set_read_timeout(Some(Duration::from_millis(200)));
+                while let Ok(k @ 1..) = c.read(&mut b) {
+                    all.extend(&b[..k]);
+                }
+                n2.fetch_add(1, SeqCst);
+                let _ = c.write_all(answer.as_bytes());
+            }
+        });
+        (Api::new(Kind::Bambuddy, &base, Secrets::default(), "", None), n)
+    }
+
+    #[tokio::test]
+    async fn a_change_without_an_answer_is_unknown_and_goes_out_once() {
+        // (Nothing at all, and an answer that breaks off.)
+        for answer in ["", "HTTP/1.1 200 OK\r\nContent-Length: 90\r\n\r\n{\"id\""] {
+            let (a, n) = stand_in(answer);
+            assert!(matches!(a.action("printers/1/print/pause", &[]).await, Err(ApiError::NoAnswer)), "{answer}");
+            assert!(matches!(a.delete("queue/1", &[]).await, Err(ApiError::NoAnswer)));
+            assert!(matches!(a.upload("library/files", &[], "x.3mf", b"x".to_vec(), "application/octet-stream").await, Err(ApiError::NoAnswer)));
+            assert!(matches!(a.delete_at(a.url("queue/1", &[])).await, Err(ApiError::NoAnswer)));
+            assert_eq!(n.load(SeqCst), 4);
+            // What only asks is simply not reached.
+            for e in [a.get("queue/", &[]).await, a.ask("auth/ws-token").await] {
+                assert!(matches!(e, Err(ApiError::Network)), "{e:?}");
+            }
+        }
+        // Refused with an error: not done. Nobody there: it never went out.
+        let (a, _) = stand_in("HTTP/1.1 500 no\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        assert!(matches!(a.delete("queue/1", &[]).await, Err(ApiError::Status(500, _))));
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        let a = Api::new(Kind::Bambuddy, &format!("http://{closed}"), Secrets::default(), "", None);
+        assert!(matches!(a.delete("queue/1", &[]).await, Err(ApiError::Refused)));
+    }
+
+    #[tokio::test]
+    async fn a_web_page_is_no_answer_to_a_change() {
+        let (a, _) = stand_in("HTTP/1.1 200 OK\r\nContent-Length: 15\r\nConnection: close\r\n\r\n\n<html></html>\n");
+        assert!(matches!(a.delete("queue/1", &[]).await, Err(ApiError::WebPage)));
+        assert!(matches!(a.action("printers/1/print/pause", &[]).await, Err(ApiError::WebPage)));
+        assert!(matches!(a.ask("auth/ws-token").await, Err(ApiError::NotThisServer(false))));
     }
 }

@@ -380,12 +380,22 @@ pub fn close() {
 /// no PIN that opens it, so that goes first. Blocking (it asks the keyring).
 #[must_use]
 pub fn disable() -> bool {
+    turn_off(|| true)
+}
+
+/// The same for a request made when the app had been locked `at` times: when the lock came on meanwhile, it stays on.
+pub fn disable_since(at: u32) -> bool {
+    turn_off(|| locks() == at)
+}
+
+fn turn_off(still: impl Fn() -> bool) -> bool {
     guard::ask_again();
     if !guard::mark_clear(crate::app_id()) {
         return false;
     }
-    // The phone may have locked meanwhile: a login that still needs the lock's key keeps the lock on.
-    if crate::data::servers::needs_lock() {
+    // The phone may have locked meanwhile (the keyring can take long to answer): then the lock stays on, as it does for a
+    // login that still needs its key.
+    if !still() || crate::data::servers::needs_lock() {
         save_mark();
         return false;
     }

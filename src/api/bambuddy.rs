@@ -1007,7 +1007,7 @@ impl Api {
                 return Ok(t);
             }
         }
-        let v = self.action("printers/camera/stream-token", &[]).await?;
+        let v = self.ask("printers/camera/stream-token").await?;
         let t = v.s("token").ok_or(ApiError::NotThisServer(false))?;
         self.token_store("camera", &t);
         Ok(t)
@@ -1018,7 +1018,7 @@ impl Api {
                 return Ok(t);
             }
         }
-        let v = self.action("auth/ws-token", &[]).await?;
+        let v = self.ask("auth/ws-token").await?;
         let t = v.s("token").ok_or(ApiError::NotThisServer(false))?;
         self.token_store("socket", &t);
         Ok(t)

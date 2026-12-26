@@ -74,5 +74,7 @@
 "What you saved before couldn't be read, so this list is empty. What couldn't be read was not deleted.": "Wat je eerder had opgeslagen kon niet gelezen worden, daarom is deze lijst leeg. Wat niet gelezen kon worden, is niet verwijderd.",
 "What you saved before can't be opened right now. Nothing was deleted. Close the app and open it again.": "Wat je eerder had opgeslagen kan nu niet geopend worden. Er is niets verwijderd. Sluit de app en open hem weer.",
 "They're encrypted, and this phone's keyring doesn't answer. They come back as soon as it does. Nothing was deleted.": "Ze zijn versleuteld, en de sleutelbos van deze telefoon antwoordt niet. Ze komen terug zodra die antwoordt. Er is niets verwijderd.",
-"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?"
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"The server didn't answer, so it isn't known whether this was carried out. Check first before you do it again.": "De server antwoordde niet, dus het is niet zeker of dit is uitgevoerd. Kijk het eerst na voor je het opnieuw doet.",
+"A web page answered instead of your server, so this was probably not done.": "Er antwoordde een webpagina in plaats van je server, dus dit is waarschijnlijk niet gebeurd."
 }

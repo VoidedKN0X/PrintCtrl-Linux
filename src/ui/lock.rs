@@ -631,6 +631,11 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         let at = lock::locks();
                         let r = rt::run(async move { tokio::task::spawn_blocking(move || lock::unlock_with_pin(&e)).await.unwrap_or(lock::PinResult::Wrong) }).await;
                         busy.set(false);
+                        // The app locked while the PIN was checked: it stays locked.
+                        if cover::shown(win.widget()) {
+                            lock::close();
+                            return;
+                        }
                         // Left while the PIN was checked: nothing is turned on or off any more.
                         let Some(page) = page.upgrade().filter(in_front) else { return };
                         if r != lock::PinResult::Ok {
@@ -646,8 +651,12 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                             // Secrets go back to keyring-only encryption, then every lock key is forgotten.
                             // Without the keyring the logins can't be read, and the lock's keys can't go: then nothing changes.
                             busy.set(true);
+                            let at = lock::locks();
                             let ready = off_thread(|| crate::data::keys::find(crate::data::keys::CREDENTIALS, false).is_ok()).await;
                             busy.set(false);
+                            if cover::shown(win.widget()) {
+                                return;
+                            }
                             if !ready {
                                 wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
                                 return;
@@ -655,8 +664,16 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                             match servers::unseal_all() {
                                 Ok(()) => {
                                     busy.set(true);
-                                    let off = off_thread(lock::disable).await;
+                                    let off = off_thread(move || lock::disable_since(at)).await;
                                     busy.set(false);
+                                    // The app locked meanwhile: it stays locked (what was unsealed for this is sealed
+                                    // again by unlocking), or the lock is gone and so is its page.
+                                    if cover::shown(win.widget()) {
+                                        if !off {
+                                            return;
+                                        }
+                                        unlocked(&win);
+                                    }
                                     if !off {
                                         // Still on: sealed with the PIN again, as before.
                                         let _ = servers::reseal_all();
