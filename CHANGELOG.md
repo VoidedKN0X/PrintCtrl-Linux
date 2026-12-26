@@ -4,6 +4,10 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.20 (2026-12-26)
+
+Another app could bring up the page that sets a new PIN while the app lock was on; it can't any more (found by reading the code). Of the pages asked for while PrintCtrl is locked, only the last one opens after unlocking. Turning on "Unlock with fingerprint" asks for your PIN first. The PIN pages in Settings have a back button, and leaving one while the PIN is being checked no longer turns anything on or off afterwards. When something can't be saved, for example because the phone's storage is full, PrintCtrl says so. If the phone's keyring only answers while PrintCtrl is starting, the saved login is read again instead of being used empty; found by reading the code, not tried. Checked with stand-in servers and a stand-in fingerprint reader on the phone; a real Bambuddy or Spoolman and a real finger haven't been tried.
+
 ## v1.0.19 (2026-12-26)
 
 A damaged settings or server file is kept aside and reported, and the app lock stays on when its file is damaged. With the app lock on, saved logins that are locked with your PIN stay that way when the settings are damaged. While the phone's keyring doesn't answer, PrintCtrl says so instead of keeping you waiting, and saves nothing unencrypted. Switching to the second address says so when it couldn't be saved. A change that the server sends on to another address is no longer taken for done. Saving settings to a file no longer cuts an older file short when the phone is full. The PIN keys stay in place when the text above them changes. **New:** short vibrations in the same places as on Android; they follow the phone's feedback setting. Checked on a Fairphone 6 with a test server. Not tried: a real Bambuddy or Spoolman, scanning a QR code and the fingerprint; the vibrations were seen as requests to the phone, not felt.
