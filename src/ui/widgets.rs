@@ -28,14 +28,20 @@ pub fn page(title: &str, content: &impl IsA<gtk::Widget>) -> (adw::NavigationPag
     (adw::NavigationPage::builder().title(if title.is_empty() { "PrintCtrl" } else { title }).child(&tv).build(), header)
 }
 
-/// A sub screen's top bar (CtrlSubBar): a 44 square back button with a thin edge, then the title in
-/// titleLarge on the left; actions go on the right (pack_end). The title follows the page's title.
-pub fn back_bar(title: &str) -> adw::HeaderBar {
+/// A bar with only the back button.
+pub fn bare_back_bar() -> adw::HeaderBar {
     let hb = adw::HeaderBar::builder().show_back_button(false).show_start_title_buttons(false).show_end_title_buttons(false).css_classes(["ctrl-backbar"]).build();
     hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
     let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button", "back-button"]).valign(gtk::Align::Center).build();
     back.set_action_name(Some("navigation.pop"));
     hb.pack_start(&back);
+    hb
+}
+
+/// A sub screen's top bar (CtrlSubBar): a 44 square back button with a thin edge, then the title in
+/// titleLarge on the left; actions go on the right (pack_end). The title follows the page's title.
+pub fn back_bar(title: &str) -> adw::HeaderBar {
+    let hb = bare_back_bar();
     let tl = gtk::Label::builder().label(title).xalign(0.0).max_width_chars(26 * 98304 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304)).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).valign(gtk::Align::Center).build();
     tl.set_visible(!title.is_empty());
     hb.pack_start(&tl);

@@ -10,6 +10,9 @@ pub fn humanize(err: &anyhow::Error) -> String {
     if err.downcast_ref::<Locked>().is_some() {
         return t("PrintCtrl is locked. Unlock it and try again.").into();
     }
+    if err.downcast_ref::<std::io::Error>().is_some() {
+        return t("This couldn't be saved. Is this phone's storage full?").into();
+    }
     if let Some(m) = err.downcast_ref::<Message>() {
         return m.0.clone();
     }

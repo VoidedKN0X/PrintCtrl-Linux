@@ -251,6 +251,11 @@ pub fn shut(kind: Kind, s: &Secrets) -> bool {
     lock::enabled() && !lock::is_open() && read_file().get(kind).as_ref().is_some_and(|of| reads_empty(of, s))
 }
 
+/// Part of the saved login of `kind` reads as empty: its key is gone, or came only after it was read.
+pub fn incomplete(kind: Kind, s: &Secrets) -> bool {
+    read_file().get(kind).as_ref().is_some_and(|of| reads_empty(of, s))
+}
+
 fn reads_empty(of: &Stored, s: &Secrets) -> bool {
     [(&of.api_key, &s.api_key), (&of.password, &s.password)].iter().any(|(stored, read)| !stored.is_empty() && read.is_empty())
 }

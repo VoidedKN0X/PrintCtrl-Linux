@@ -241,9 +241,15 @@ pub fn client(kind: Kind) -> Option<Api> {
     let address = server.active_address()?.to_string();
     let before = FORGOTTEN.load(SeqCst);
     // (Without holding the list: this asks the keyring, and the window would wait for another thread's question.)
-    let secrets = servers::secrets(kind);
+    let mut secrets = servers::secrets(kind);
     if (secrets.api_key.is_empty() && secrets.password.is_empty() && servers::unread(kind)) || servers::shut(kind, &secrets) {
         return None;
+    }
+    let mut whole = !servers::incomplete(kind, &secrets);
+    if !whole {
+        // The keyring gave its key right after the login was read: read it again.
+        secrets = servers::secrets(kind);
+        whole = !servers::incomplete(kind, &secrets);
     }
     let c = Api::new(kind, &address, secrets, &server.username, server.pin_for(&address));
     let mut guard = CLIENTS.lock().ok()?;
@@ -251,6 +257,10 @@ pub fn client(kind: Kind) -> Option<Api> {
         // The app locked or the login changed meanwhile: this one is already old.
         drop(guard);
         return client(kind);
+    }
+    if !whole {
+        // (Never kept: the next request reads the login again.)
+        return Some(c);
     }
     let map = guard.get_or_insert_with(HashMap::new);
     // Two threads at once: both use the first one's.

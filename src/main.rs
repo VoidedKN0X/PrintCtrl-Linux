@@ -17,6 +17,7 @@ mod live;
 mod notify;
 mod ntfyctrl;
 mod rt;
+mod saved;
 mod theme;
 mod ui;
 
