@@ -1826,7 +1826,7 @@ dependencies = [
 
 [[package]]
 name = "printctrl"
-version = "1.0.21"
+version = "1.0.22"
 dependencies = [
  "aes-gcm",
  "anyhow",
