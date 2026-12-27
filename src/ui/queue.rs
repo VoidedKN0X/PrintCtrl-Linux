@@ -136,6 +136,16 @@ fn row(win: &Window, item: &QueueItem, pending: &[QueueItem], reload: &Rc<dyn Fn
             btn.set_sensitive(enabled);
             arrows.append(&btn);
         }
+        // A tap on the arrow that can't be used now isn't one on the card.
+        let click = gtk::GestureClick::new();
+        click.connect_pressed(|g, _, x, y| {
+            // (Only then: claimed here, a tap never reaches the arrow itself.)
+            let on = g.widget().and_then(|w| w.pick(x, y, gtk::PickFlags::INSENSITIVE)).and_then(|w| w.ancestor(gtk::Button::static_type()).or(Some(w)));
+            if on.is_none_or(|w| !w.is_sensitive()) {
+                g.set_state(gtk::EventSequenceState::Claimed);
+            }
+        });
+        arrows.add_controller(click);
         b.append(&arrows);
     }
     let on: Option<Box<dyn Fn()>> = if item.status == "pending" {

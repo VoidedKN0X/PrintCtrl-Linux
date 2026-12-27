@@ -329,6 +329,7 @@ impl Lib {
             }
             g.add(&r);
         }
+        let near = crate::ui::near::Near::default();
         for file in files {
             let readonly = file.folder_id.and_then(|f| by_id.get(&f)).is_some_and(|f| f.external_readonly);
             let mut meta = vec![file.file_type.to_uppercase()];
@@ -351,7 +352,11 @@ impl Lib {
             let r = widgets::nav_row(&file.name(), Some(&meta.join("  ·  ")), None, move || crate::ui::send::open(&w, fid, false));
             let (o, pic) = crate::ui::images::thumb(44, "package-x-generic-symbolic");
             if let (Some(api), Some(u)) = (api::client(Kind::Bambuddy), api::client(Kind::Bambuddy).and_then(|a| a.library_thumbnail_url(&file))) {
-                crate::ui::images::load_thumb(&api, u, "", &o, &pic);
+                let (o, pic) = (o.clone(), pic.clone());
+                near.row(|| {
+                    crate::ui::near::load(move || crate::ui::images::load_thumb(&api, u, "", &o, &pic));
+                    r.clone()
+                });
             }
             r.add_prefix(&o);
             if !readonly {
@@ -391,6 +396,7 @@ impl Lib {
             }
             g.add(&r);
         }
+        near.watch(&g.list);
         self.holder.append(&g.root);
     }
 

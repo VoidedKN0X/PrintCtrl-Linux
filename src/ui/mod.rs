@@ -18,6 +18,7 @@ pub mod cover;
 pub mod covered;
 pub mod lock;
 pub mod month;
+pub mod near;
 pub mod notifications;
 pub mod printer;
 pub mod printers;
