@@ -16,6 +16,7 @@ mod intact;
 mod live;
 mod notify;
 mod ntfyctrl;
+mod picsize;
 mod rt;
 mod saved;
 mod theme;

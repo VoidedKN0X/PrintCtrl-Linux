@@ -89,6 +89,7 @@ pub fn open(win: &Window, kind: Kind) {
     body.append(&widgets::text(if bambuddy { t("Connect to your Bambuddy server with the address you'd open in a browser and an API key.") } else { t("Connect to your Spoolman server with the address you'd open in a browser.") }, &["dim-label"]));
 
     let scan = widgets::pill(t("Scan the QR code from Bambuddy"), Some("camera-photo-symbolic"), "", |_| {});
+    crate::ui::fit::button(&scan);
     let scan_help = widgets::text(t("When you create an API key, Bambuddy shows a QR code for mobile apps. Scanning it fills in the address and key."), &["dim-label", "caption"]);
     if bambuddy {
         body.append(&scan);
@@ -143,6 +144,7 @@ pub fn open(win: &Window, kind: Kind) {
     spinner.set_size_request(28, 28);
     body.append(&spinner);
     let button = widgets::cta(t("Test and save"), None, |_| {});
+    crate::ui::fit::button(&button);
     body.append(&button);
     // Enter in the last field you need saves, like the keyboard's Go key on Android.
     {
@@ -159,6 +161,7 @@ pub fn open(win: &Window, kind: Kind) {
     if existing.is_some() {
         let remove = gtk::Button::builder().css_classes(["flat", "destructive-action"]).build();
         remove.set_child(Some(&adw::ButtonContent::builder().icon_name("user-trash-symbolic").label(t("Remove this server")).build()));
+        crate::ui::fit::button(&remove);
         let w = win.clone();
         remove.connect_clicked(move |_| {
             let w2 = w.clone();

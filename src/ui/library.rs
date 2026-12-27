@@ -444,7 +444,10 @@ pub fn open(win: &Window) {
     body.append(&uploading);
     let crumbs = gtk::Box::new(gtk::Orientation::Horizontal, 2);
     crumbs.set_margin_start(8);
+    crumbs.set_visible(false);
     let crumb_scroll = gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).child(&crumbs).build();
+    // (Together: a line that comes back inside a scroller that stayed got no height until the next redraw.)
+    crumbs.bind_property("visible", &crumb_scroll, "visible").sync_create().build();
     body.append(&crumb_scroll);
     let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
     body.append(&holder);
@@ -503,7 +506,14 @@ pub fn open_trash(win: &Window) {
     body.append(&holder);
     let (page, header) = widgets::page(t("Trash"), &widgets::scroll(&body));
     let empty_btn = gtk::Button::builder().label(t("Empty trash")).css_classes(["flat", "error-text"]).visible(false).build();
-    header.pack_end(&empty_btn);
+    if widgets::large_text() {
+        // (No room for it beside the title.)
+        empty_btn.set_halign(gtk::Align::End);
+        empty_btn.set_margin_end(12);
+        body.prepend(&empty_btn);
+    } else {
+        header.pack_end(&empty_btn);
+    }
     let me: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
     let count = Rc::new(std::cell::Cell::new(0i64));
     let load: Rc<dyn Fn()> = {

@@ -114,16 +114,34 @@ impl Window {
     }
     /// Shows a toast, above the floating tab bar when the tabs show (Android's snackbar sits over
     /// the bottom bar).
-    fn show_toast(&self, toast: adw::Toast) {
+    fn show_toast(&self, t: &str, toast: adw::Toast, page: bool) {
         let tabs = self.0.nav.visible_page().and_then(|p| p.tag()).is_some_and(|t| t == "home");
         if tabs {
             self.0.toasts.add_css_class("above-bar");
         } else {
             self.0.toasts.remove_css_class("above-bar");
         }
-        self.0.toasts.add_toast(toast);
+        // While a sheet is open: on the sheet, which lies over the page.
+        let sheet = self.0.win.visible_dialog().filter(|_| !page).filter(|d| !d.has_css_class("gone"));
+        match sheet.and_then(|d| Some((d.child().and_downcast::<adw::ToastOverlay>()?, d))) {
+            Some((over, d)) => {
+                over.add_toast(toast);
+                // The sheet closes at the same moment ("Saved"): the message goes on, on the page.
+                let (w, text, at) = (self.clone(), t.to_string(), std::time::Instant::now());
+                d.connect_closed(move |_| {
+                    if at.elapsed().as_millis() < 2000 {
+                        w.say(&text, true);
+                    }
+                });
+            }
+            None => self.0.toasts.add_toast(toast),
+        }
     }
     pub fn toast(&self, t: &str) {
+        self.say(t, false);
+    }
+    /// `page`: on the page, whatever is open over it.
+    fn say(&self, t: &str, page: bool) {
         // A long text wraps instead of being cut off at the edge of the message. A short one stays whole (the message would break its only word).
         let toast = adw::Toast::new("");
         // Fewer characters a line when the text is large, or the message is measured wider than the
@@ -132,7 +150,7 @@ impl Window {
         let label = gtk::Label::builder().label(t).wrap(t.chars().count() as i32 > chars).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(chars).justify(gtk::Justification::Center).build();
         toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
-        self.show_toast(toast);
+        self.show_toast(t, toast, page);
     }
     /// An easter egg (EasterEgg.kt, EggKind.Gold): a warm gold glow over the whole screen with [text] in
     /// a small accent bubble at the top, a long-press buzz, gone by itself after 2.8 s. Never takes input.

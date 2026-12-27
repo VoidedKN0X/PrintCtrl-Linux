@@ -247,7 +247,8 @@ impl Api {
     pub async fn delete_filament(&self, id: i64) -> anyhow::Result<()> {
         match self.delete(&format!("filament/{id}"), &[]).await {
             Ok(_) => Ok(()),
-            Err(e) if matches!(e.code(), Some(403) | Some(409)) => Err(anyhow::Error::new(FilamentInUse(self.spool_count(id).await.ok()))),
+            // (A 403 in Spoolman's own words. Without them something in front of it refused.)
+            Err(ApiError::Status(409, _) | ApiError::SpoolmanRefused(403, true)) => Err(anyhow::Error::new(FilamentInUse(self.spool_count(id).await.ok()))),
             Err(e) => Err(anyhow::Error::new(e)),
         }
     }

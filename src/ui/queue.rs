@@ -367,7 +367,7 @@ pub fn open_review(win: &Window) {
                             }
                             let r = widgets::row(&u.name(), Some(&meta.join("  ·  ")), Some("document-send-symbolic"));
                             g.add(&r);
-                            let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                            let buttons = gtk::Box::new(if widgets::large_text() { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 8);
                             buttons.set_margin_start(12);
                             buttons.set_margin_top(6);
                             buttons.set_margin_bottom(6);

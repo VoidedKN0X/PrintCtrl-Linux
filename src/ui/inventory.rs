@@ -635,6 +635,7 @@ fn assign_sheet(win: &Window, spool: i64, reload: Rc<dyn Fn()>) {
         let grid = gtk::Grid::builder().column_spacing(10).row_spacing(10).column_homogeneous(true).build();
         grid.add_css_class("ctrl-card");
         grid.add_css_class("card-margin");
+        let across = if widgets::large_text() { 3 } else { 5 };
         for (i, (ams, tray, label, tr)) in slots.into_iter().enumerate() {
             let col = gtk::Box::new(gtk::Orientation::Vertical, 4);
             let colors: Vec<String> = if crate::ui::printers::tray_empty(&tr) { vec![] } else { tr.tray_color.clone().into_iter().collect() };
@@ -656,7 +657,7 @@ fn assign_sheet(win: &Window, spool: i64, reload: Rc<dyn Fn()>) {
                     }), async move { api::bambuddy()?.inventory(false).await?.assign(spool, pid, ams, tray).await });
                 });
             });
-            grid.attach(&b, (i % 5) as i32, (i / 5) as i32, 1, 1);
+            grid.attach(&b, (i % across) as i32, (i / across) as i32, 1, 1);
         }
         g.root.insert_child_after(&grid, g.root.first_child().as_ref());
         g.list.set_visible(false);

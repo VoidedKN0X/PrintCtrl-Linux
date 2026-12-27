@@ -857,7 +857,8 @@ fn filament_colors(fl: &Filament) -> Vec<String> {
 /// Adds a spool: pick its filament (one you have, one from SpoolmanDB, or a new one), then the details.
 pub fn open_add(win: &Window) {
     let body = widgets::column();
-    let stack = gtk::Stack::new();
+    // (As high as what is on show, not as the longest list.)
+    let stack = gtk::Stack::builder().vhomogeneous(false).build();
     let (page, _) = widgets::page(t("Add spool"), &widgets::scroll(&body));
     let picked: Rc<dyn Fn(Filament)> = {
         let (w, body, page) = (win.clone(), body.clone(), page.clone());
@@ -1149,7 +1150,8 @@ fn spool_form(win: &Window, body: &gtk::Box, page: &adw::NavigationPage, fl: Fil
 /// Spoolman's filament types and manufacturers, to delete ones no longer needed.
 pub fn open_filaments(win: &Window) {
     let body = widgets::column();
-    let stack = gtk::Stack::new();
+    // (As high as what is on show, not as the longest list.)
+    let stack = gtk::Stack::builder().vhomogeneous(false).build();
     let st = stack.clone();
     body.append(&widgets::chips(vec![("filaments", t("Filaments").to_string()), ("vendors", t("Manufacturers").to_string())], Some("filaments"), move |k| st.set_visible_child_name(k)));
     body.append(&stack);
@@ -1372,6 +1374,7 @@ pub fn open_assign(win: &Window, spool: i64) {
                     }
                     let g = Group::new(Some(&lp.name()));
                     let grid = gtk::Grid::builder().column_spacing(10).row_spacing(10).column_homogeneous(true).build();
+                    let across = if widgets::large_text() { 3 } else { 5 };
                     grid.add_css_class("ctrl-card");
                     grid.add_css_class("card-margin");
                     for (i, (ams, tray, label, tr)) in slots.into_iter().enumerate() {
@@ -1402,7 +1405,7 @@ pub fn open_assign(win: &Window, spool: i64) {
                                 });
                             });
                         });
-                        grid.attach(&b, (i % 5) as i32, (i / 5) as i32, 1, 1);
+                        grid.attach(&b, (i % across) as i32, (i / across) as i32, 1, 1);
                     }
                     g.root.insert_child_after(&grid, g.root.first_child().as_ref());
                     g.list.set_visible(false);

@@ -1,5 +1,6 @@
 {
 "Can't sign in to {a0}": "Kan niet aanmelden bij {a0}",
+"Spoolman's address refused this ({a0}). If a proxy in front of it asks for a login, check the username and password on the You page (tap your profile picture) under Servers.": "Het adres van Spoolman weigerde dit ({a0}). Als een proxy ervoor om een aanmelding vraagt, controleer dan de gebruikersnaam en het wachtwoord op de pagina Jij (tik op je profielfoto) onder Servers.",
 "Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
 "GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-VRIJ · ZONDER TELEMETRIE · ARM64",
 "\"{a0}\" is deleted from Bambuddy. This can't be undone.": "\"{a0}\" wordt uit Bambuddy verwijderd. Dit kan niet ongedaan worden gemaakt.",

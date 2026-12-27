@@ -720,7 +720,7 @@ fn may_ask(kind: Kind) -> Option<api::Api> {
 fn refuses(kind: Kind, e: &api::ApiError, has_password: bool) -> bool {
     match (kind, e) {
         (Kind::Bambuddy, api::ApiError::Status(401, said)) => said.is_some(),
-        (Kind::Spoolman, api::ApiError::Status(401, _)) => has_password,
+        (Kind::Spoolman, api::ApiError::SpoolmanRefused(401, _)) => has_password,
         _ => false,
     }
 }
@@ -1207,12 +1207,14 @@ mod tests {
 
     #[test]
     fn only_the_servers_own_no_counts() {
-        let e = |code, said: Option<&str>| api::ApiError::Status(code, said.map(str::to_string));
-        assert!(refuses(Kind::Bambuddy, &e(401, Some("Invalid API key")), false));
-        assert!(!refuses(Kind::Bambuddy, &e(401, None), true));
-        assert!(!refuses(Kind::Bambuddy, &e(403, Some("Missing permission")), false));
-        assert!(refuses(Kind::Spoolman, &e(401, None), true));
-        assert!(!refuses(Kind::Spoolman, &e(401, None), false));
+        // (As the client itself makes them of a status.)
+        let no = |kind, code, said: Option<&str>, has_password| refuses(kind, &api::Api::new(kind, "http://127.0.0.1:9", Default::default(), "", None).refusal(code, said.map(str::to_string)), has_password);
+        assert!(no(Kind::Bambuddy, 401, Some("Invalid API key"), false));
+        assert!(!no(Kind::Bambuddy, 401, None, true));
+        assert!(!no(Kind::Bambuddy, 403, Some("Missing permission"), false));
+        assert!(no(Kind::Spoolman, 401, None, true));
+        assert!(!no(Kind::Spoolman, 401, None, false));
+        assert!(!no(Kind::Spoolman, 403, None, true));
     }
 
     fn status(state: &str) -> PrinterStatus {

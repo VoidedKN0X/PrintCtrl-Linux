@@ -46,6 +46,7 @@ fn store(key: &str, t: Option<gdk::Texture>) {
 }
 
 pub fn texture_from(bytes: &[u8]) -> Option<gdk::Texture> {
+    crate::picsize::sent_opens(bytes).then_some(())?;
     gdk::Texture::from_bytes(&glib::Bytes::from(bytes)).ok()
 }
 
@@ -106,6 +107,7 @@ pub fn load_thumb(api: &Api, url: url::Url, key: &str, o: &gtk::Overlay, pic: &g
 
 /// A smaller JPEG of `bytes` (longest side `max`), for notifications. None when it can't be read.
 pub fn shrink_jpeg(bytes: &[u8], max: i32) -> Option<Vec<u8>> {
+    crate::picsize::sent_opens(bytes).then_some(())?;
     let loader = gtk::gdk_pixbuf::PixbufLoader::new();
     loader.write(bytes).ok()?;
     loader.close().ok()?;

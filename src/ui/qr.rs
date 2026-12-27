@@ -26,6 +26,7 @@ pub fn decode_grey(w: usize, h: usize, px: &[u8], stride: usize) -> Option<Vec<u
 }
 
 fn decode_file(path: &std::path::Path) -> Option<Vec<u8>> {
+    crate::picsize::file_opens(path, crate::picsize::OWN).then_some(())?;
     let pb = gtk::gdk_pixbuf::Pixbuf::from_file(path).ok()?;
     let pb = pb.apply_embedded_orientation().unwrap_or(pb);
     let (w, h, n, stride) = (pb.width() as usize, pb.height() as usize, pb.n_channels() as usize, pb.rowstride() as usize);
@@ -186,6 +187,7 @@ pub fn scan(win: &Window, title: &str, hint: &str, on_result: impl Fn(Vec<u8>) +
 /// A JPEG of `bytes` (any picture GTK reads): at most `max` pixels on its longest side and without the
 /// picture's own details (where and when it was taken), since it's decoded and encoded again.
 pub fn prepare_jpeg(bytes: &[u8], max: i32) -> Option<Vec<u8>> {
+    crate::picsize::opens(bytes, crate::picsize::OWN).then_some(())?;
     let loader = gtk::gdk_pixbuf::PixbufLoader::new();
     loader.write(bytes).ok()?;
     loader.close().ok()?;

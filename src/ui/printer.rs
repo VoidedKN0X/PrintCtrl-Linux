@@ -1297,7 +1297,7 @@ fn maintenance(pg: &Rc<Page>, holder: &gtk::Box) {
                     texts.append(&gtk::Label::builder().label(&m.name).xalign(0.0).wrap(true).build());
                     let left = if m.by_days() { m.days_until_due.map(|d| f("Due in {a0} days", &[("a0", &(d.round() as i64))])) } else { Some(f("Due in {a0} print hours", &[("a0", &(m.hours_until_due.round() as i64))])) };
                     let class = if m.is_due { "error-text" } else if m.is_warning { "warning-text" } else { "dim-label" };
-                    texts.append(&gtk::Label::builder().label(if m.is_due { t("Due now").to_string() } else { left.unwrap_or_default() }).xalign(0.0).css_classes(["caption", class]).build());
+                    texts.append(&gtk::Label::builder().label(if m.is_due { t("Due now").to_string() } else { left.unwrap_or_default() }).xalign(0.0).wrap(true).css_classes(["caption", class]).build());
                     head.append(&texts);
                     let done = gtk::Button::builder().label(t("Done")).css_classes(["flat"]).valign(gtk::Align::Center).build();
                     let (w, me2, mid, mname) = (pg.win.clone(), me.clone(), m.id, m.name.clone());

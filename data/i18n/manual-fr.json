@@ -1,5 +1,6 @@
 {
 "Can't sign in to {a0}": "Impossible de se connecter à {a0}",
+"Spoolman's address refused this ({a0}). If a proxy in front of it asks for a login, check the username and password on the You page (tap your profile picture) under Servers.": "L'adresse de Spoolman a refusé cela ({a0}). Si un proxy placé devant demande une connexion, vérifiez le nom d'utilisateur et le mot de passe sur la page Vous (touchez votre photo de profil), sous Serveurs.",
 "Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
 "GOOGLE-FREE · TELEMETRY-FREE · ARM64": "SANS GOOGLE · SANS TÉLÉMÉTRIE · ARM64",
 "AMS": "AMS",

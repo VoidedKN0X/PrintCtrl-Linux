@@ -39,6 +39,9 @@ pub const MAX_IMAGE_BYTES: usize = 32 * 1024 * 1024;
 pub enum ApiError {
     /// An error status; `detail` is the server's own message ({"detail"} or {"message"}).
     Status(u16, Option<String>),
+    /// 401 or 403 from Spoolman's address. Spoolman has no login: it is what stands in front of it.
+    /// (`true`: said in JSON, as Spoolman itself does for a filament that is still in use.)
+    SpoolmanRefused(u16, bool),
     /// The address answered, but not like Bambuddy (false) or Spoolman (true).
     NotThisServer(bool),
     UntrustedCertificate,
@@ -92,10 +95,16 @@ fn redact(s: &str) -> String {
     out
 }
 
+/// The server's own words, as a sentence: another one may follow.
+fn sentence(d: &Option<String>) -> String {
+    let d = d.as_deref().unwrap_or_default().trim();
+    if d.is_empty() || d.ends_with(['.', '!', '?', ':']) { d.to_string() } else { format!("{d}.") }
+}
+
 impl ApiError {
     pub fn code(&self) -> Option<u16> {
         match self {
-            ApiError::Status(c, _) => Some(*c),
+            ApiError::Status(c, _) | ApiError::SpoolmanRefused(c, _) => Some(*c),
             _ => None,
         }
     }
@@ -103,10 +112,11 @@ impl ApiError {
     pub fn message(&self) -> String {
         let m = match self {
             ApiError::Status(401, _) => t("The server refused the API key. Check it on the You page (tap your profile picture) under Servers.").to_string(),
-            ApiError::Status(403, d) => f("Not allowed with this API key. {a0} Turn on the matching permission for the key in Bambuddy (Settings › API Keys).", &[("a0", &d.clone().unwrap_or_default())]),
+            ApiError::Status(403, d) => f("Not allowed with this API key. {a0} Turn on the matching permission for the key in Bambuddy (Settings › API Keys).", &[("a0", &sentence(d))]),
+            ApiError::SpoolmanRefused(c, _) => f("Spoolman's address refused this ({a0}). If a proxy in front of it asks for a login, check the username and password on the You page (tap your profile picture) under Servers.", &[("a0", c)]),
             ApiError::Status(404, _) => t("Not found on the server. It may have been removed, or the server is an older version.").to_string(),
             ApiError::Status(410, _) => t("The server no longer supports this. Update PrintCtrl, or check the server version.").to_string(),
-            ApiError::Status(c, d) => f("The server answered with an error ({a0}). {a1}", &[("a0", c), ("a1", &d.clone().unwrap_or_default())]),
+            ApiError::Status(c, d) => f("The server answered with an error ({a0}). {a1}", &[("a0", c), ("a1", &sentence(d))]),
             ApiError::NotThisServer(false) => t("Something answered at this address, but it isn't Bambuddy. Check the address and port.").to_string(),
             ApiError::NotThisServer(true) => t("Something answered at this address, but it isn't Spoolman. Check the address and port.").to_string(),
             ApiError::UntrustedCertificate => t("The server's certificate isn't trusted by this phone.").to_string(),
@@ -516,12 +526,20 @@ impl Api {
         self.parse(&text)
     }
 
+    /// What a status means here.
+    pub fn refusal(&self, code: u16, detail: Option<String>) -> ApiError {
+        match code {
+            401 | 403 if self.0.kind == Kind::Spoolman => ApiError::SpoolmanRefused(code, detail.is_some()),
+            _ => ApiError::Status(code, detail),
+        }
+    }
+
     async fn read_text(&self, r: reqwest::Response) -> Result<String, ApiError> {
         let status = r.status();
         let bytes = bytes_at_most(r, MAX_JSON_BYTES).await?;
         let body = String::from_utf8_lossy(&bytes).to_string();
         if !status.is_success() {
-            return Err(ApiError::Status(status.as_u16(), error_detail(&body)));
+            return Err(self.refusal(status.as_u16(), error_detail(&body)));
         }
         Ok(body)
     }
@@ -590,7 +608,7 @@ impl Api {
         let r = self.request(&self.0.http, reqwest::Method::GET, u.clone()).send().await.map_err(|e| ApiError::from_reqwest(&e))?;
         if !r.status().is_success() {
             let code = r.status().as_u16();
-            return Err(ApiError::Status(code, None));
+            return Err(self.refusal(code, None));
         }
         bytes_at_most(r, max).await
     }
@@ -606,7 +624,7 @@ impl Api {
         if !r.status().is_success() {
             let code = r.status().as_u16();
             let detail = r.text().await.ok().and_then(|b| error_detail(&b));
-            return Err(ApiError::Status(code, detail));
+            return Err(self.refusal(code, detail));
         }
         Ok(r)
     }
@@ -650,6 +668,19 @@ mod redirect_tests {
     async fn send(base: &str, m: reqwest::Method) -> std::result::Result<(), String> {
         let a = Api::new(Kind::Bambuddy, base, Secrets::default(), "", None);
         a.send(m.as_str(), "old", &[], None).await.map(|_| ()).map_err(|e| e.message())
+    }
+
+    #[test]
+    fn a_refusal_reads_well() {
+        assert_eq!(sentence(&None), "");
+        assert_eq!(sentence(&Some("API key lacks control_printer".into())), "API key lacks control_printer.");
+        assert_eq!(sentence(&Some("No. ".into())), "No.");
+        assert!(ApiError::Status(403, Some("Missing permission".into())).message().contains("Missing permission. "));
+        let spoolman = Api::new(Kind::Spoolman, "http://127.0.0.1:9", Secrets::default(), "", None);
+        for said in [None, Some("No".to_string())] {
+            let e = spoolman.refusal(403, said);
+            assert!(!e.is_forbidden() && e.code() == Some(403) && !e.message().contains("Bambuddy"));
+        }
     }
 
     /// The two that have a request of their own.
