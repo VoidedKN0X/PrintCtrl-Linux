@@ -1,4 +1,5 @@
 {
+"Can't sign in to {a0}": "Anmeldung bei {a0} nicht möglich",
 "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
 "GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-FREI · OHNE TELEMETRIE · ARM64",
 "AMS": "AMS",
@@ -76,5 +77,12 @@
 "They're encrypted, and this phone's keyring doesn't answer. They come back as soon as it does. Nothing was deleted.": "Sie sind verschlüsselt, und der Schlüsselbund dieses Telefons antwortet nicht. Sie kommen zurück, sobald er antwortet. Es wurde nichts gelöscht.",
 "This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
 "The server didn't answer, so it isn't known whether this was carried out. Check first before you do it again.": "Der Server hat nicht geantwortet, daher ist nicht sicher, ob das ausgeführt wurde. Sieh erst nach, bevor du es noch einmal machst.",
-"A web page answered instead of your server, so this was probably not done.": "Statt deinem Server hat eine Webseite geantwortet, das wurde also vermutlich nicht ausgeführt."
+"A web page answered instead of your server, so this was probably not done.": "Statt deinem Server hat eine Webseite geantwortet, das wurde also vermutlich nicht ausgeführt.",
+"The saved sign-in for this server can't be read any more. Enter it again on the You page (tap your profile picture) under Servers.": "Die gespeicherte Anmeldung für diesen Server kann nicht mehr gelesen werden. Gib sie auf der Seite „Du“ (tippe auf dein Profilbild) unter „Server“ neu ein.",
+"Today": "Heute",
+"Previous year": "Vorheriges Jahr",
+"Previous month": "Vorheriger Monat",
+"Next month": "Nächster Monat",
+"Next year": "Nächstes Jahr",
+"This can't be read any more. Enter it again.": "Das kann nicht mehr gelesen werden. Gib es neu ein."
 }

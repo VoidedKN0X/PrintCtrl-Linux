@@ -226,11 +226,14 @@ pub fn tab(win: &Window, _header: &adw::HeaderBar) -> gtk::Widget {
     let label = widgets::label("");
     label.set_margin_start(20);
     titles.append(&label);
-    titles.append(&widgets::tab_title(t("Printers")));
+    let title = widgets::tab_title(t("Printers"));
+    titles.append(&title);
     title_row.append(&titles);
     let live_tag = widgets::status_tag(t("Live"), "accent-text");
     live_tag.set_margin_end(18);
     title_row.append(&live_tag);
+    // (Its margins, and the tag beside it.)
+    crate::ui::fit::number(&title, 48 + live_tag.measure(gtk::Orientation::Horizontal, -1).0);
     body.append(&title_row);
     let list = gtk::Box::new(gtk::Orientation::Vertical, 8);
     body.append(&list);
@@ -261,7 +264,7 @@ pub fn tab(win: &Window, _header: &adw::HeaderBar) -> gtk::Widget {
             sig.replace(new_sig);
             widgets::clear_box(&list);
             cards.borrow_mut().clear();
-            if s.loaded && s.error.as_ref().is_some_and(|e| !matches!(e, crate::api::ApiError::NoKey)) {
+            if s.loaded && s.error.as_ref().is_some_and(|e| !matches!(e, crate::api::ApiError::NoKey | crate::api::ApiError::LoginGone)) {
                 if let Some(bar) = crate::ui::you::switch_address_bar(Kind::Bambuddy) {
                     list.append(&bar);
                 }
@@ -296,7 +299,9 @@ pub fn tab(win: &Window, _header: &adw::HeaderBar) -> gtk::Widget {
         }
     };
     fill();
-    live::watch(&list, fill.clone());
+    let fill = widgets::gently(Rc::new(fill));
+    let f2 = fill.clone();
+    live::watch(&list, move || f2());
     let (f2, l2) = (fill.clone(), list.downgrade());
     gtk::glib::timeout_add_seconds_local(30, move || {
         let Some(l) = l2.upgrade() else { return gtk::glib::ControlFlow::Break };

@@ -275,6 +275,7 @@ pub fn open(win: &Window, id: i64, confirm_stop: bool) {
     smart_plug(&pg, &plug);
     maintenance(&pg, &maint);
     fill();
+    let fill = widgets::gently(fill);
     live::watch(&body, {
         let f = fill.clone();
         move || f()
@@ -516,7 +517,7 @@ fn hms_card(e: &crate::api::bambuddy::HmsError) -> gtk::Widget {
     col.set_hexpand(true);
     col.append(&gtk::Label::builder().label(label.to_uppercase()).xalign(0.0).css_classes(["hero-label", text_class]).build());
     col.append(&widgets::text(&e.description.clone().filter(|d| !d.trim().is_empty()).unwrap_or_else(|| t("Bambu publishes no description for this code. Look it up on the Bambu Lab wiki.").to_string()), &[]));
-    col.append(&gtk::Label::builder().label(hms_code(e)).xalign(0.0).selectable(true).css_classes(["data"]).margin_top(4).build());
+    col.append(&gtk::Label::builder().label(hms_code(e)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["data"]).margin_top(4).build());
     b.append(&col);
     b.upcast()
 }
@@ -1022,7 +1023,7 @@ fn fans(pg: &Rc<Page>, s: &PrinterStatus, b: &gtk::Box) {
         row.set_margin_top(6);
         row.set_margin_bottom(6);
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        head.append(&gtk::Label::builder().label(label).xalign(0.0).hexpand(true).build());
+        head.append(&gtk::Label::builder().label(label).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build());
         let value = gtk::Label::builder().label(format!("{v}%")).css_classes(["data"]).build();
         head.append(&value);
         row.append(&head);
@@ -1096,6 +1097,9 @@ fn motion(pg: &Rc<Page>) -> gtk::Widget {
     let step = Rc::new(Cell::new(10.0f64));
     let seg = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     seg.add_css_class("segmented");
+    if widgets::large_text() {
+        seg.set_spacing(2);
+    }
     let mut first: Option<gtk::ToggleButton> = None;
     for mm in [1.0, 10.0, 50.0] {
         let b = gtk::ToggleButton::builder().label(format!("{} mm", mm as i64)).build();
@@ -1609,6 +1613,7 @@ fn drying_row(pg: &Rc<Page>, unit: &AmsUnit, s: &PrinterStatus) -> gtk::Widget {
     ls();
     if unit.drying() {
         button.set_label(t("Stop drying"));
+        crate::ui::fit::button(&button);
         button.add_css_class("destructive-action");
         let (w, ams) = (pg.win.clone(), unit.id);
         button.connect_clicked(move |_| {
@@ -1629,6 +1634,7 @@ fn drying_row(pg: &Rc<Page>, unit: &AmsUnit, s: &PrinterStatus) -> gtk::Widget {
         });
     } else {
         button.set_label(t("Start drying"));
+        crate::ui::fit::button(&button);
         button.set_sensitive(!blocked);
         let (w, cs, ls2) = (pg.win.clone(), can_schedule.clone(), ls.clone());
         button.connect_clicked(move |_| drying_dialog(&w, id, &unit2, tray_now, !blocked, cs.get(), ls2.clone()));

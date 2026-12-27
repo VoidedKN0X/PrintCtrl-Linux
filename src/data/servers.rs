@@ -329,6 +329,11 @@ pub fn save(kind: Kind, mut server: Server, secrets: Option<&Secrets>) -> anyhow
     Ok(())
 }
 
+/// The sign-in as it stands encrypted in the file, for refused.rs.
+pub fn stored_sign_in(kind: Kind) -> String {
+    read_file().get(kind).as_ref().map(|s| format!("{} {}", s.api_key, s.password)).unwrap_or_default()
+}
+
 /// Removes the server of `kind` with its secrets.
 pub fn remove(kind: Kind) -> anyhow::Result<()> {
     {

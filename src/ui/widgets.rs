@@ -12,6 +12,75 @@ use gtk::glib;
 use crate::i18n::t;
 use crate::ui::window::Window;
 
+thread_local! {
+    static WAITING: std::cell::RefCell<Vec<std::rc::Weak<dyn Fn()>>> = const { std::cell::RefCell::new(vec![]) };
+    static PRESSED: std::cell::Cell<Option<std::time::Instant>> = const { std::cell::Cell::new(None) };
+}
+
+/// Sees when a finger or a mouse button goes down on the window and up again, and takes nothing.
+pub fn watch_press(win: &impl IsA<gtk::Widget>) {
+    use gtk::gdk::EventType::*;
+    let c = gtk::EventControllerLegacy::new();
+    c.set_propagation_phase(gtk::PropagationPhase::Capture);
+    c.connect_event(|_, e| {
+        match e.event_type() {
+            ButtonPress | TouchBegin => PRESSED.set(Some(std::time::Instant::now())),
+            ButtonRelease | TouchEnd | TouchCancel => {
+                PRESSED.set(None);
+                draw_waiting();
+            }
+            _ => {}
+        }
+        glib::Propagation::Proceed
+    });
+    win.add_controller(c);
+}
+
+/// What waited for the finger, once the click itself is dealt with. That takes a moment: a switch slides over
+/// first and only then says that it was tapped, and one that is gone by then says nothing. 300 ms are enough for that.
+fn draw_waiting() {
+    glib::timeout_add_local_once(std::time::Duration::from_millis(300), || {
+        for draw in WAITING.with(|l| l.take()) {
+            if let Some(draw) = draw.upgrade() {
+                after_press(&draw);
+            }
+        }
+    });
+}
+
+/// `draw` as [after_press] runs it.
+pub fn gently(draw: Rc<dyn Fn()>) -> Rc<dyn Fn()> {
+    Rc::new(move || after_press(&draw))
+}
+
+/// A finger is on the window. (One that never went up, as far as the window saw, counts for 15 s.)
+pub fn pressed() -> bool {
+    PRESSED.get().is_some_and(|t| t.elapsed().as_secs() < 15)
+}
+
+/// Runs `draw`, which makes a page's cards anew: now, or as soon as no finger is down. (The button under the finger would go
+/// with its card, and that tap did nothing.)
+pub fn after_press(draw: &Rc<dyn Fn()>) {
+    if !pressed() {
+        return draw();
+    }
+    let draw = Rc::downgrade(draw);
+    WAITING.with(|l| {
+        let mut l = l.borrow_mut();
+        if !l.iter().any(|d| d.ptr_eq(&draw)) {
+            l.push(draw);
+        }
+    });
+}
+
+/// Goes on once no finger is on the window: for a list that is made anew from an answer.
+pub async fn no_finger() {
+    // (And what the tap did a moment to be dealt with.)
+    while pressed() {
+        glib::timeout_future(std::time::Duration::from_millis(300)).await;
+    }
+}
+
 /// Space under a tab's content for the floating tab bar.
 pub const BOTTOM_CLEARANCE: i32 = 80;
 
@@ -45,6 +114,7 @@ pub fn back_bar(title: &str) -> adw::HeaderBar {
     let tl = gtk::Label::builder().label(title).xalign(0.0).max_width_chars(26 * 98304 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304)).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).valign(gtk::Align::Center).build();
     tl.set_visible(!title.is_empty());
     hb.pack_start(&tl);
+    fit_title(&hb, &tl);
     // Pages that change their title later (NavigationPage::set_title) keep the bar in step.
     let tl2 = tl.clone();
     hb.connect_map(move |hb| {
@@ -67,6 +137,69 @@ pub fn back_bar(title: &str) -> adw::HeaderBar {
     hb
 }
 
+/// A title that needs more than two lines beside the bar's buttons gets a little smaller, and else ends in "…":
+/// the bar gives it the width two lines need, even when that runs off the screen.
+fn fit_title(hb: &adw::HeaderBar, tl: &gtk::Label) {
+    let fit = {
+        let (hb, tl) = (hb.downgrade(), tl.downgrade());
+        move || {
+            let (Some(hb), Some(tl)) = (hb.upgrade(), tl.upgrade()) else { return };
+            let least = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).0;
+            let Some(window) = hb.root().map(|r| r.width()).filter(|w| *w > 0) else { return };
+            // (Everything in the bar but the title has a fixed width.)
+            let room = window - (least(hb.upcast_ref()) - least(tl.upcast_ref())) - 2;
+            let smaller = |scale: f64| {
+                let a = gtk::pango::AttrList::new();
+                if scale < 1.0 {
+                    a.insert(gtk::pango::AttrFloat::new_scale(scale));
+                }
+                a
+            };
+            let fits = [1.0, 0.9, 0.8].into_iter().find(|scale| {
+                let l = tl.create_pango_layout(Some(tl.text().as_str()));
+                l.set_attributes(Some(&smaller(*scale)));
+                l.set_wrap(gtk::pango::WrapMode::WordChar);
+                l.set_width(room * gtk::pango::SCALE);
+                l.line_count() <= 2
+            });
+            tl.set_attributes(Some(&smaller(fits.unwrap_or(1.0))));
+            tl.set_wrap(fits.is_some());
+        }
+    };
+    let fit = std::rc::Rc::new(fit);
+    let f = fit.clone();
+    tl.connect_label_notify(move |_| f());
+    // (Once the bar has its size: buttons may be added to it after it was made. A turned phone gives it a new one, which
+    // the window has a frame after its surface.)
+    let soon = std::rc::Rc::new(move |hb: &adw::HeaderBar, turned: bool| {
+        let (f, wait) = (fit.clone(), std::cell::Cell::new(turned));
+        hb.add_tick_callback(move |hb, _| {
+            if wait.replace(false) || hb.width() == 0 {
+                return glib::ControlFlow::Continue;
+            }
+            f();
+            glib::ControlFlow::Break
+        });
+    });
+    let watched = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let w = watched.clone();
+    hb.connect_map(move |hb| {
+        soon(hb, false);
+        let (Some(surface), s, weak) = (hb.native().and_then(|n| n.surface()), soon.clone(), hb.downgrade()) else { return };
+        let id = surface.connect_width_notify(move |_| {
+            if let Some(hb) = weak.upgrade() {
+                s(&hb, true);
+            }
+        });
+        w.replace(Some((surface, id)));
+    });
+    hb.connect_unmap(move |_| {
+        if let Some((surface, id)) = watched.take() {
+            surface.disconnect(id);
+        }
+    });
+}
+
 /// A vertical box in a scrolled, width-clamped column (the usual screen body).
 pub fn scroll(body: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
     let clamp = adw::Clamp::builder().maximum_size(720).tightening_threshold(560).child(body).build();
@@ -78,6 +211,16 @@ pub fn column() -> gtk::Box {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
     b.set_margin_bottom(24);
     b
+}
+
+/// How large the phone's text is (1.0: normal).
+pub fn text_scale() -> f64 {
+    gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64 / 98304.0
+}
+
+/// Text above 125 %: things that stood beside each other go below each other.
+pub fn large_text() -> bool {
+    text_scale() > 1.25
 }
 
 /// Big tab title ("Movies").
@@ -374,6 +517,7 @@ pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static)
         }
     }
     b.set_child(Some(&content));
+    crate::ui::fit::button(&b);
     b.connect_clicked(on);
     b
 }
@@ -480,7 +624,9 @@ pub fn card(child: &impl IsA<gtk::Widget>, on: Option<Box<dyn Fn()>>) -> gtk::Wi
 pub fn meta_row(parts: &[String], css: &[&str]) -> gtk::Label {
     // Each fact stays on one line; lines only break between facts (inside one only when a single fact
     // is wider than the screen, so a long translation never widens the page).
-    let parts: Vec<String> = parts.iter().filter(|p| !p.is_empty()).map(|p| p.replace(' ', "\u{a0}")).collect();
+    // (With large text a long fact breaks between its words: "300" stood there as "30" and "0" on the next line.)
+    let own_line = |p: &&String| !large_text() || p.chars().count() <= 16;
+    let parts: Vec<String> = parts.iter().filter(|p| !p.is_empty()).map(|p| if own_line(&p) { p.replace(' ', "\u{a0}") } else { p.clone() }).collect();
     let l = gtk::Label::builder().label(parts.join("  ·  ")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).css_classes(["meta"]).build();
     for c in css {
         l.add_css_class(c);

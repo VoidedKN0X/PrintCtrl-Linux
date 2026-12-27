@@ -425,7 +425,7 @@ fn slice_form(win: &Window, api: &Api, file: i64, name: &str, thumb: Option<url:
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
     texts.set_valign(gtk::Align::Center);
     texts.append(&gtk::Label::builder().label(name).xalign(0.0).wrap(true).css_classes(["title-4"]).build());
-    texts.append(&gtk::Label::builder().label(t("Needs slicing")).xalign(0.0).css_classes(["warning-text", "caption"]).build());
+    texts.append(&gtk::Label::builder().label(t("Needs slicing")).xalign(0.0).wrap(true).css_classes(["warning-text", "caption"]).build());
     head.append(&texts);
     body.append(&head);
     let rest = gtk::Box::new(gtk::Orientation::Vertical, 0);

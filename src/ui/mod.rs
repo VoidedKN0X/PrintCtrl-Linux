@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod backup_whole;
+pub mod fit;
 pub mod unreadable;
 #[cfg(feature = "testhooks")]
 pub mod frametest;
@@ -16,6 +17,7 @@ pub mod library;
 pub mod cover;
 pub mod covered;
 pub mod lock;
+pub mod month;
 pub mod notifications;
 pub mod printer;
 pub mod printers;

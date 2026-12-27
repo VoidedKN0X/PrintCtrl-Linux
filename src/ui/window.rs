@@ -38,6 +38,7 @@ impl Window {
             .height_request(294)
             .build();
         crate::ui::cover::install(&win, &overlay);
+        crate::ui::widgets::watch_press(&win);
         crate::rt::watch_touch(&win);
         // With notifications on (or a print followed by the progress notification), closing the window
         // keeps PrintCtrl running in the background.

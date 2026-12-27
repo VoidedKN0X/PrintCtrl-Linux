@@ -150,6 +150,10 @@ struct Browser {
     location: RefCell<Option<String>>,
     sort: RefCell<String>,
     archived: Cell<bool>,
+    /// It should have loaded or drawn while the app was locked: done after the unlock.
+    waiting: Cell<bool>,
+    /// When it last tried while waiting: a keyring that doesn't answer isn't asked at every live message.
+    asked: Cell<Option<std::time::Instant>>,
     list: gtk::Box,
     more: gtk::Widget,
 }
@@ -165,6 +169,7 @@ impl Browser {
         self.loading.set(false);
         widgets::clear_box(&self.list);
         self.list.append(&widgets::loading());
+        self.more.set_visible(false); // (One spinner is enough.)
         self.load_more();
     }
     fn end(&self) -> bool {
@@ -174,7 +179,13 @@ impl Browser {
         if self.loading.get() || self.end() {
             return;
         }
-        let Some(api) = api::client(Kind::Spoolman) else { return };
+        let Some(api) = api::client(Kind::Spoolman) else {
+            return match api::missing(Kind::Spoolman) {
+                api::ApiError::Locked => self.waiting.set(true),
+                api::ApiError::NotConnected(_) => {}
+                e => self.failed(e),
+            };
+        };
         self.loading.set(true);
         let (me, generation) = (self.clone(), self.generation.get());
         let offset = self.items.borrow().len() as i64;
@@ -192,22 +203,24 @@ impl Browser {
                     me.items.borrow_mut().extend(page);
                     me.render();
                 }
-                Err(e) => {
-                    if me.items.borrow().is_empty() {
-                        widgets::clear_box(&me.list);
-                        if !matches!(e, crate::api::ApiError::NoKey)
-                            && let Some(bar) = crate::ui::you::switch_address_bar(Kind::Spoolman)
-                        {
-                            me.list.append(&bar);
-                        }
-                        let m2 = me.clone();
-                        me.list.append(&widgets::error_view(&anyhow::Error::new(e), move || m2.refresh()));
-                    } else {
-                        me.win.toast(&e.message());
-                    }
-                }
+                Err(e) => me.failed(e),
             }
         });
+    }
+    /// Nothing came: the message in place of the list, or below what is there already.
+    fn failed(self: &Rc<Self>, e: api::ApiError) {
+        self.more.set_visible(false);
+        if !self.items.borrow().is_empty() {
+            return self.win.toast(&e.message());
+        }
+        widgets::clear_box(&self.list);
+        if !matches!(e, api::ApiError::NoKey | api::ApiError::LoginGone)
+            && let Some(bar) = crate::ui::you::switch_address_bar(Kind::Spoolman)
+        {
+            self.list.append(&bar);
+        }
+        let me = self.clone();
+        self.list.append(&widgets::error_view(&anyhow::Error::new(e), move || me.refresh()));
     }
     fn render(self: &Rc<Self>) {
         widgets::clear_box(&self.list);
@@ -279,6 +292,8 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
         location: RefCell::new(None),
         sort: RefCell::new(prefs::load().spool_sort),
         archived: Cell::new(false),
+        waiting: Cell::new(false),
+        asked: Cell::new(None),
         list,
         more: more.clone(),
     });
@@ -357,6 +372,20 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
         });
     }
     b.refresh();
+    {
+        // (Told after an unlock too.)
+        let b2 = b.clone();
+        crate::live::watch(&body, move || {
+            if !b2.waiting.get() || api::blocked() || b2.asked.get().is_some_and(|at| at.elapsed() < std::time::Duration::from_secs(5)) {
+                return;
+            }
+            b2.asked.set(Some(std::time::Instant::now()));
+            if api::ready(Kind::Spoolman) {
+                b2.waiting.set(false);
+                b2.refresh();
+            }
+        });
+    }
     // Live weights while the tab is on screen.
     let guard: Rc<RefCell<Option<rt::TaskGuard>>> = Rc::new(RefCell::new(None));
     {
@@ -651,7 +680,7 @@ pub fn open_spool(win: &Window, id: i64) {
                     Some(l) => f("{a0} g left", &[("a0", &(l.round() as i64))]),
                     None => t("Amount left unknown").to_string(),
                 };
-                texts.append(&gtk::Label::builder().label(left_l).xalign(0.0).css_classes(["title-2", if s.remaining_weight.is_some_and(|l| l < low as f64) { "warning-text" } else { "" }]).build());
+                texts.append(&gtk::Label::builder().label(left_l).xalign(0.0).wrap(true).css_classes(["title-2", if s.remaining_weight.is_some_and(|l| l < low as f64) { "warning-text" } else { "" }]).build());
                 if let Some(fr) = s.fraction_left() {
                     texts.append(&widgets::progress(fr, "accent"));
                 }

@@ -63,6 +63,7 @@ fn main() -> gtk::glib::ExitCode {
     let _ = rt::rt();
     // How the lock's file is, before anything is written.
     data::lock::init();
+    data::refused::keep_in(data::prefs::data_dir().join("refused"));
     // "Forgot PIN?" that was cut off is finished before anything shows.
     data::reset::finish();
     // The app lock's state in the keyring and in the app's files are brought in line, off the start
@@ -171,6 +172,11 @@ fn activate(app: &adw::Application, show: bool) {
     // Same with "Run in the background" off (start-up removed the autostart entry): end.
     if !show && ui::window::Window::current().is_none() && (ntfyctrl::in_use() || !data::prefs::load().run_in_background) {
         return;
+    }
+    if show {
+        // (Each saved sign-in may go out once more.)
+        data::refused::start_anew();
+        notify::sign_in_again();
     }
     if let Some(w) = ui::window::Window::current() {
         if show {

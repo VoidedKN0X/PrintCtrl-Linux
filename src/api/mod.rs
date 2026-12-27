@@ -64,6 +64,8 @@ pub enum ApiError {
     NoKey,
     /// The server isn't set up.
     NotConnected(Kind),
+    /// A sign-in is saved, but part of it can't be opened any more (damaged, or its key is gone). Nothing is sent without it.
+    LoginGone,
     /// Text meant for people, shown as is.
     Message(String),
 }
@@ -122,6 +124,7 @@ impl ApiError {
             ApiError::SentOn(said) => said.clone(),
             ApiError::Locked => t("PrintCtrl is locked. Unlock it and try again.").to_string(),
             ApiError::NoKey => t("This phone's keyring doesn't answer, so the saved sign-in can't be read now. Try again in a moment.").to_string(),
+            ApiError::LoginGone => t("The saved sign-in for this server can't be read any more. Enter it again on the You page (tap your profile picture) under Servers.").to_string(),
             ApiError::NotConnected(Kind::Bambuddy) => t("Bambuddy isn't connected.").to_string(),
             ApiError::NotConnected(Kind::Spoolman) => t("Spoolman isn't connected.").to_string(),
             ApiError::Message(m) => m.clone(),
@@ -259,11 +262,13 @@ pub fn client(kind: Kind) -> Option<Api> {
     if (secrets.api_key.is_empty() && secrets.password.is_empty() && servers::unread(kind)) || servers::shut(kind, &secrets) {
         return None;
     }
-    let mut whole = !servers::incomplete(kind, &secrets);
-    if !whole {
+    if servers::incomplete(kind, &secrets) {
         // The keyring gave its key right after the login was read: read it again.
         secrets = servers::secrets(kind);
-        whole = !servers::incomplete(kind, &secrets);
+        if servers::incomplete(kind, &secrets) {
+            // (Damaged. Never sent without: the server would only see somebody without a key.)
+            return None;
+        }
     }
     let c = Api::new(kind, &address, secrets, &server.username, server.pin_for(&address));
     let mut guard = CLIENTS.lock().ok()?;
@@ -271,10 +276,6 @@ pub fn client(kind: Kind) -> Option<Api> {
         // The app locked or the login changed meanwhile: this one is already old.
         drop(guard);
         return client(kind);
-    }
-    if !whole {
-        // (Never kept: the next request reads the login again.)
-        return Some(c);
     }
     let map = guard.get_or_insert_with(HashMap::new);
     // Two threads at once: both use the first one's.
@@ -287,6 +288,11 @@ pub fn client(kind: Kind) -> Option<Api> {
     Some(c)
 }
 
+/// Whether a page that waited for the unlock (or for the keyring) has something to show now: the server, or why not.
+pub fn ready(kind: Kind) -> bool {
+    !blocked() && (client(kind).is_some() || !matches!(missing(kind), ApiError::Locked))
+}
+
 /// Why there's no client.
 pub fn missing(kind: Kind) -> ApiError {
     if blocked() {
@@ -295,6 +301,8 @@ pub fn missing(kind: Kind) -> ApiError {
         ApiError::NoKey
     } else if servers::shut(kind, &servers::secrets(kind)) {
         ApiError::Locked
+    } else if servers::incomplete(kind, &servers::secrets(kind)) {
+        ApiError::LoginGone
     } else {
         ApiError::NotConnected(kind)
     }

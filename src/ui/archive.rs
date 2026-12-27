@@ -139,6 +139,10 @@ struct History {
     list: gtk::Box,
     more: gtk::Box,
     seen_changes: Cell<u64>,
+    /// It should have loaded or drawn while the app was locked: done after the unlock.
+    waiting: Cell<bool>,
+    /// When it last tried while waiting: a keyring that doesn't answer isn't asked at every live message.
+    asked: Cell<Option<std::time::Instant>>,
 }
 
 const PAGE: i64 = 40;
@@ -151,6 +155,7 @@ impl History {
         self.loading.set(false);
         widgets::clear_box(&self.list);
         self.list.append(&widgets::loading());
+        self.more.set_visible(false); // (One spinner is enough.)
         self.load_more();
     }
 
@@ -158,7 +163,13 @@ impl History {
         if self.loading.get() || self.end.get() {
             return;
         }
-        let Some(api) = api::client(Kind::Bambuddy) else { return };
+        let Some(api) = api::client(Kind::Bambuddy) else {
+            return match api::missing(Kind::Bambuddy) {
+                api::ApiError::Locked => self.waiting.set(true),
+                api::ApiError::NotConnected(_) => {}
+                e => self.failed(e),
+            };
+        };
         self.loading.set(true);
         let (me, generation) = (self.clone(), self.generation.get());
         let offset = self.items.borrow().len() as i64;
@@ -176,22 +187,28 @@ impl History {
                     me.items.borrow_mut().extend(page);
                     me.render();
                 }
-                Err(e) => {
-                    if me.items.borrow().is_empty() {
-                        widgets::clear_box(&me.list);
-                        let m2 = me.clone();
-                        me.list.append(&widgets::error_view(&anyhow::Error::new(e), move || m2.refresh()));
-                    } else {
-                        me.win.toast(&e.message());
-                    }
-                }
+                Err(e) => me.failed(e),
             }
         });
     }
 
-    fn render(self: &Rc<Self>) {
+    /// Nothing came: the message in place of the list, or below what is there already.
+    fn failed(self: &Rc<Self>, e: api::ApiError) {
+        self.more.set_visible(false);
+        if !self.items.borrow().is_empty() {
+            return self.win.toast(&e.message());
+        }
         widgets::clear_box(&self.list);
-        let Some(api) = api::client(Kind::Bambuddy) else { return };
+        let me = self.clone();
+        self.list.append(&widgets::error_view(&anyhow::Error::new(e), move || me.refresh()));
+    }
+
+    fn render(self: &Rc<Self>) {
+        let Some(api) = api::client(Kind::Bambuddy) else {
+            self.waiting.set(true);
+            return;
+        };
+        widgets::clear_box(&self.list);
         let printers: HashMap<i64, String> = live::state().printers.iter().map(|p| (p.id(), p.name())).collect();
         let items = self.items.borrow().clone();
         // Bambuddy only filters by result inside a search, so the filters are applied here.
@@ -245,6 +262,8 @@ fn history(win: &Window) -> (gtk::Widget, Rc<History>) {
         list,
         more: more.clone(),
         seen_changes: Cell::new(CHANGES.with(|c| c.get())),
+        waiting: Cell::new(false),
+        asked: Cell::new(None),
     });
     let fav = gtk::ToggleButton::builder().label(t("Favourites")).css_classes(["chip-toggle"]).build();
     {
@@ -320,6 +339,18 @@ fn history(win: &Window) -> (gtk::Widget, Rc<History>) {
         body.connect_map(move |_| {
             let now = CHANGES.with(|c| c.get());
             if now != h2.seen_changes.replace(now) {
+                h2.refresh();
+            }
+        });
+        // (Told after an unlock too.)
+        let h2 = h.clone();
+        live::watch(&body, move || {
+            if !h2.waiting.get() || api::blocked() || h2.asked.get().is_some_and(|at| at.elapsed() < std::time::Duration::from_secs(5)) {
+                return;
+            }
+            h2.asked.set(Some(std::time::Instant::now()));
+            if api::ready(Kind::Bambuddy) {
+                h2.waiting.set(false);
                 h2.refresh();
             }
         });
@@ -443,12 +474,14 @@ fn tiles(s: &ArchiveStats, cur: Option<&str>) -> gtk::Grid {
         list.push((t("Electricity cost"), fmt::money(s.total_energy_cost, cur)));
     }
     let g = gtk::Grid::builder().column_spacing(10).row_spacing(10).column_homogeneous(true).margin_start(12).margin_end(12).margin_top(8).build();
+    // Large text: below each other, or the long words make the page wider than the screen.
+    let columns = if widgets::large_text() { 1 } else { 2 };
     for (i, (label, value)) in list.into_iter().enumerate() {
         let c = gtk::Box::new(gtk::Orientation::Vertical, 6);
         c.add_css_class("stat-card");
         c.append(&gtk::Label::builder().label(label.to_uppercase()).xalign(0.0).wrap(true).css_classes(["stat-label"]).build());
         c.append(&gtk::Label::builder().label(value).xalign(0.0).css_classes(["stat-value"]).build());
-        g.attach(&c, (i % 2) as i32, (i / 2) as i32, 1, 1);
+        g.attach(&c, i as i32 % columns, i as i32 / columns, 1, 1);
     }
     g
 }
@@ -459,14 +492,17 @@ fn week_bars(weeks: &[(i64, i64)]) -> gtk::Widget {
     row.set_homogeneous(true);
     row.add_css_class("ctrl-card");
     row.add_css_class("card-margin");
+    // Eight of them stand side by side: their texts grow to 1.25 times at most.
+    let small = gtk::pango::AttrList::new();
+    small.insert(gtk::pango::AttrFloat::new_scale((1.25 / widgets::text_scale()).min(1.0)));
     for (start, count) in weeks {
         let col = gtk::Box::new(gtk::Orientation::Vertical, 4);
         col.set_valign(gtk::Align::End);
-        col.append(&gtk::Label::builder().label(count.to_string()).css_classes(["caption", "mono"]).build());
+        col.append(&gtk::Label::builder().label(count.to_string()).attributes(&small).css_classes(["caption", "mono"]).build());
         let bar = gtk::Box::builder().css_classes(["week-bar"]).height_request((80 * count / max).max(2) as i32).build();
         col.append(&bar);
         let label = glib::DateTime::from_unix_local(start / 1000).ok().map(|d| crate::i18n::format_date(&d, "%e\n%b")).map(|s| s.trim().to_string()).unwrap_or_default();
-        col.append(&gtk::Label::builder().label(label).justify(gtk::Justification::Center).css_classes(["caption", "dim-label"]).build());
+        col.append(&gtk::Label::builder().label(label).attributes(&small).justify(gtk::Justification::Center).css_classes(["caption", "dim-label"]).build());
         row.append(&col);
     }
     row.set_size_request(-1, 140);

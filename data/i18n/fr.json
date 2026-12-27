@@ -1,4 +1,5 @@
 {
+"Can't sign in to {a0}": "Impossible de se connecter à {a0}",
 "Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
 "GOOGLE-FREE · TELEMETRY-FREE · ARM64": "SANS GOOGLE · SANS TÉLÉMÉTRIE · ARM64",
 "\"{a0}\" is deleted from Bambuddy. This can't be undone.": "\"{a0}\" est supprimé de Bambuddy. C'est irréversible.",
@@ -953,5 +954,12 @@
 "They're encrypted, and this phone's keyring doesn't answer. They come back as soon as it does. Nothing was deleted.": "Ils sont chiffrés, et le trousseau de ce téléphone ne répond pas. Ils reviennent dès qu'il répond. Rien n'a été supprimé.",
 "This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
 "The server didn't answer, so it isn't known whether this was carried out. Check first before you do it again.": "Le serveur n'a pas répondu, on ne sait donc pas si cela a été fait. Vérifiez avant de recommencer.",
-"A web page answered instead of your server, so this was probably not done.": "Une page web a répondu à la place de votre serveur : cela n'a probablement pas été fait."
+"A web page answered instead of your server, so this was probably not done.": "Une page web a répondu à la place de votre serveur : cela n'a probablement pas été fait.",
+"The saved sign-in for this server can't be read any more. Enter it again on the You page (tap your profile picture) under Servers.": "La connexion enregistrée pour ce serveur ne peut plus être lue. Saisissez-la à nouveau sur la page Vous (touchez votre photo de profil), sous Serveurs.",
+"Today": "Aujourd’hui",
+"Previous year": "Année précédente",
+"Previous month": "Mois précédent",
+"Next month": "Mois suivant",
+"Next year": "Année suivante",
+"This can't be read any more. Enter it again.": "Impossible de lire cette valeur. Saisissez-la à nouveau."
 }

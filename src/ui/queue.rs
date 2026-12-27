@@ -36,9 +36,12 @@ pub fn schedule_dialog(win: &Window, title: &str, on: impl Fn(i64) + 'static) {
     body.set_margin_start(18);
     body.set_margin_end(18);
     body.set_margin_bottom(18);
-    let cal = gtk::Calendar::new();
-    body.append(&cal);
     let now = glib::DateTime::now_local().ok();
+    // The day of the hour that is put ready below: after 23:00 that is tomorrow.
+    let day = now.as_ref().and_then(|n| n.add_hours(1).ok());
+    let Some(day) = day else { return };
+    let cal = super::month::Month::new(&day, crate::i18n::format_date, [t("Previous year"), t("Previous month"), t("Next month"), t("Next year")], t("Today"));
+    body.append(cal.widget());
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     row.set_halign(gtk::Align::Center);
     let hour = gtk::SpinButton::with_range(0.0, 23.0, 1.0);
@@ -97,7 +100,7 @@ fn row(win: &Window, item: &QueueItem, pending: &[QueueItem], reload: &Rc<dyn Fn
         item.scheduled_time.as_deref().and_then(parse_instant).map(|at| f("Starts {a0}", &[("a0", &fmt::at(at))]))
     };
     if let Some(s) = status {
-        texts.append(&gtk::Label::builder().label(s).xalign(0.0).css_classes(["caption", if printing { "accent-text" } else { "warning-text" }]).build());
+        texts.append(&gtk::Label::builder().label(s).xalign(0.0).wrap(true).css_classes(["caption", if printing { "accent-text" } else { "warning-text" }]).build());
     }
     let where_ = item.printer_name.clone().or(item.target_model.clone().map(|m| f("Any {a0}", &[("a0", &m)]))).unwrap_or_else(|| t("Any printer").to_string());
     let mut meta = vec![where_];
@@ -239,13 +242,17 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
     body.append(&holder);
     let me: Rc<std::cell::RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(std::cell::RefCell::new(None));
     let first = Rc::new(std::cell::Cell::new(true));
+    // How many loads have started: an answer that waited for the finger is dropped when a newer load is on its way.
+    let loads = Rc::new(std::cell::Cell::new(0u32));
     let load: Rc<dyn Fn()> = {
         let (w, holder, me, first) = (win.clone(), holder.clone(), me.clone(), first.clone());
         Rc::new(move || {
             if first.replace(false) {
                 holder.append(&widgets::loading());
             }
-            let (w, holder, me) = (w.clone(), holder.clone(), me.clone());
+            let (w, holder, me, loads) = (w.clone(), holder.clone(), me.clone(), loads.clone());
+            loads.set(loads.get().wrapping_add(1));
+            let mine = loads.get();
             rt::spawn_local(async move {
                 let r = rt::run(async move { api::bambuddy()?.queue().await }).await;
                 let reload: Rc<dyn Fn()> = Rc::new({
@@ -256,6 +263,11 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
                         }
                     }
                 });
+                widgets::no_finger().await;
+                // (`me` is empty once the page is closed.)
+                if loads.get() != mine || me.borrow().is_none() {
+                    return;
+                }
                 widgets::clear_box(&holder);
                 match r {
                     Err(e) => {

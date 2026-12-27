@@ -213,3 +213,8 @@ row.accent-icon image:first-child { color: var(--ctrl-accent-text); }
 .ctrl-blur-source { background-color: var(--window-bg-color); }
 /* Toasts over the floating tab bar's height while the tabs show. */
 toastoverlay.above-bar > toast { margin-bottom: 68px; }
+/* A message of many lines keeps its words inside: as round as on one line, not a circle at its ends. */
+toastoverlay > toast { border-radius: 26px; }
+.ctrl-month button { min-width: 0; min-height: 40px; padding: 0; border-radius: 12px; }
+.ctrl-month button.today { color: var(--accent-color); box-shadow: inset 0 0 0 1px currentColor; }
+.ctrl-month button.picked { background: var(--accent-bg-color); color: var(--accent-fg-color); }

@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::ui::backup_whole;
 use crate::data::servers::{self, Kind, Server};
-use crate::data::{lock, prefs};
+use crate::data::{fprint, lock, prefs};
 use crate::i18n::{f, p, t};
 use crate::rt;
 use crate::ui::lock as lock_ui;
@@ -166,17 +166,21 @@ fn privacy_group(win: &Window, s: &prefs::Prefs) -> gtk::Box {
             }
             let w = w.clone();
             rt::spawn_local(async move {
-                if !lock_ui::fingerprint_available().await {
+                if !fprint::available().await {
                     w.toast(t("Set up a fingerprint on this phone first"));
                     return sync_fp_row();
                 }
                 // (Left without the PIN: the row is right again when this page shows, below.)
                 let w2 = w.clone();
                 lock_ui::pin_request(&w, lock_ui::Request::Fingerprint, move || {
-                    let (w, at) = (w2.clone(), lock::locks());
+                    let (w, at, front) = (w2.clone(), lock::locks(), w2.widget().clone());
                     w.toast(t("Touch the fingerprint sensor"));
+                    let stays = lock_ui::page_stays(&w);
                     rt::spawn_local(async move {
-                        let ok = lock_ui::verify_fingerprint_since(at).await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default());
+                        let matched = fprint::ask(None, || lock::locks() == at && front.is_active() && stays()).await == fprint::Answer::Match;
+                        // (No answer about the fingers: nothing to compare with at the next lock.)
+                        let fingers = if matched { fprint::fingers().await.filter(|f| !f.is_empty()) } else { None };
+                        let ok = lock::locks() == at && fingers.is_some_and(|f| lock::enable_biometric(&f));
                         if !ok && lock::locks() == at {
                             w.toast(t("Couldn't set up fingerprint unlock"));
                         }
@@ -190,7 +194,7 @@ fn privacy_group(win: &Window, s: &prefs::Prefs) -> gtk::Box {
         g.add(&bio);
         let b2 = bio.clone();
         rt::spawn_local(async move {
-            if !lock_ui::fingerprint_available().await && !lock::biometric_enabled() {
+            if !fprint::available().await && !lock::biometric_enabled() {
                 b2.set_subtitle(t("Set up a fingerprint on this phone first"));
             }
         });

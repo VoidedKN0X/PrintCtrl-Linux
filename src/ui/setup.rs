@@ -121,7 +121,7 @@ pub fn open(win: &Window, kind: Kind) {
         secrets.append(&key);
         body.append(&secrets);
         if existing.as_ref().is_some_and(|s| s.has_key) {
-            body.append(&widgets::text(t("Saved. Leave empty to keep it"), &["dim-label", "caption"]));
+            body.append(&widgets::text(t(kept(kind, |s| &s.api_key)), &["dim-label", "caption"]));
         }
         body.append(&widgets::text(t("Create a key in Bambuddy under Settings › API Keys. Turn on Read Status to see your printers, and Control Printer to pause, resume and stop prints from here."), &["dim-label", "caption"]));
     } else {
@@ -129,7 +129,7 @@ pub fn open(win: &Window, kind: Kind) {
         secrets.append(&password);
         body.append(&secrets);
         if existing.as_ref().is_some_and(|s| s.has_password) {
-            body.append(&widgets::text(t("Saved. Leave empty to keep it"), &["dim-label", "caption"]));
+            body.append(&widgets::text(t(kept(kind, |s| &s.password)), &["dim-label", "caption"]));
         }
         body.append(&widgets::text(t("Spoolman has no login of its own. Only fill these in if a reverse proxy in front of it asks for one."), &["dim-label", "caption"]));
     }
@@ -268,6 +268,14 @@ fn show_error(c: &Ctx, text: &str) {
     c.error.set_visible(!text.is_empty());
 }
 
+const GONE: &str = "This can't be read any more. Enter it again.";
+
+/// What stands below the field of a saved key or password.
+fn kept(kind: Kind, part: fn(&servers::Secrets) -> &String) -> &'static str {
+    let s = servers::secrets(kind);
+    if part(&s).is_empty() && !servers::unread(kind) && !servers::shut(kind, &s) { GONE } else { "Saved. Leave empty to keep it" }
+}
+
 fn attempt(c: &Rc<Ctx>) {
     show_error(c, "");
     c.result.set_visible(false);
@@ -297,6 +305,15 @@ fn attempt(c: &Rc<Ctx>) {
         let p = c.password.text().to_string();
         if p.is_empty() && !user.is_empty() && c.existing.as_ref().is_some_and(|s| s.has_password) { saved_key.password.clone() } else { p }
     };
+    // A saved one that can't be read isn't sent as an empty one.
+    let has = |f: fn(&Server) -> bool| c.existing.as_ref().is_some_and(f);
+    if (key.is_empty() && has(|s| s.has_key)) || (pass.is_empty() && !user.is_empty() && has(|s| s.has_password)) {
+        show_error(c, &match crate::api::missing(c.kind) {
+            ApiError::LoginGone => t(GONE).to_string(),
+            e => message(&e),
+        });
+        return;
+    }
     set_busy(c, true);
     let pins = c.pins.borrow().clone();
     let kind = c.kind;

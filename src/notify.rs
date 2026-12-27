@@ -27,7 +27,7 @@ use serde_json::Value;
 use crate::api::bambuddy::{HmsError, Phase, PrinterStatus};
 use crate::api::{self, J};
 use crate::data::servers::Kind;
-use crate::data::{cache, lock, prefs};
+use crate::data::{cache, lock, prefs, refused, servers};
 use crate::i18n::{f, p, t};
 use crate::live::{self, LivePrinter};
 use crate::rt;
@@ -668,8 +668,10 @@ fn p_count(n: i64) -> String {
 }
 
 async fn check_low_stock(p: &prefs::Prefs) -> Vec<Post> {
-    if let Some(sm) = api::client(Kind::Spoolman) {
-        let Ok((spools, _)) = sm.spools(0, 1000, "id:asc", false, None, None, None).await else { return vec![] };
+    if api::client(Kind::Spoolman).is_some() {
+        let Some(sm) = may_ask(Kind::Spoolman) else { return vec![] };
+        let mut said = vec![];
+        let Some((spools, _)) = answered(Kind::Spoolman, sm.spools(0, 1000, "id:asc", false, None, None, None).await, &mut said) else { return said };
         let items = spools
             .into_iter()
             .filter(|s| !s.archived)
@@ -682,7 +684,7 @@ async fn check_low_stock(p: &prefs::Prefs) -> Vec<Post> {
         let p = p.clone();
         return remember(move |m| evaluate_low(m, "spoolman", items, &p, true));
     }
-    if let Some(api) = api::client(Kind::Bambuddy) {
+    if let Some(api) = may_ask(Kind::Bambuddy) {
         let Ok(inv) = api.inventory(true).await else { return vec![] };
         let Ok(spools) = inv.spools(false).await else { return vec![] };
         let items = spools
@@ -707,6 +709,43 @@ pub fn check_now() {
     check_now_then(|| {});
 }
 
+/// The client for a check without a tap; none for a sign-in the server refused, maybe in a process before this one.
+fn may_ask(kind: Kind) -> Option<api::Api> {
+    let api = api::client(kind)?;
+    (!refused::is(kind.name(), &servers::stored_sign_in(kind))).then_some(api)
+}
+
+/// Bambuddy says no in its own JSON; the page of a proxy or VPN in between says nothing about the key. Spoolman has no sign-in
+/// of its own: there the proxy is what refuses the saved name and password.
+fn refuses(kind: Kind, e: &api::ApiError, has_password: bool) -> bool {
+    match (kind, e) {
+        (Kind::Bambuddy, api::ApiError::Status(401, said)) => said.is_some(),
+        (Kind::Spoolman, api::ApiError::Status(401, _)) => has_password,
+        _ => false,
+    }
+}
+
+/// What came of it. A refused sign-in is kept and said, once.
+fn answered<T>(kind: Kind, r: Result<T, api::ApiError>, posts: &mut Vec<Post>) -> Option<T> {
+    if r.as_ref().is_err_and(|e| refuses(kind, e, servers::read(kind).is_some_and(|s| s.has_password))) {
+        refused::remember(kind.name(), &servers::stored_sign_in(kind));
+        if prefs::read().notify_on() {
+            let e = r.as_ref().err().map(|e| e.message()).unwrap_or_default();
+            posts.push(post(f("Can't sign in to {a0}", &[("a0", &kind.name())]), e, gio::NotificationPriority::Normal, format!("sign-in-{}", kind.name()), "printers".into()));
+        }
+    }
+    r.ok()
+}
+
+/// PrintCtrl is open again: what was said about a refused sign-in goes.
+pub fn sign_in_again() {
+    if let Some(app) = app() {
+        for k in [Kind::Bambuddy, Kind::Spoolman] {
+            crate::ntfyctrl::withdraw(&app, &format!("sign-in-{}", k.name()));
+        }
+    }
+}
+
 /// `check_now`, then `done` (also when a check was already running).
 fn check_now_then(done: impl FnOnce() + 'static) {
     if CHECKING.with(|c| c.replace(true)) {
@@ -723,12 +762,15 @@ fn check_now_then(done: impl FnOnce() + 'static) {
             if blocked {
                 return (None, vec![]);
             }
-            let printers = match api::client(Kind::Bambuddy) {
-                Some(api) => live::fetch_all(&api).await.ok(),
+            let mut posts = vec![];
+            let printers = match may_ask(Kind::Bambuddy) {
+                Some(api) => answered(Kind::Bambuddy, live::fetch_all(&api).await, &mut posts),
                 None => None,
             };
-            let stock = if p2.notify_on() { check_low_stock(&p2).await } else { vec![] };
-            (printers, stock)
+            if p2.notify_on() {
+                posts.extend(check_low_stock(&p2).await);
+            }
+            (printers, posts)
         })
         .await;
         CHECKING.with(|c| c.set(false));
@@ -1162,6 +1204,16 @@ fn installed_exe(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_servers_own_no_counts() {
+        let e = |code, said: Option<&str>| api::ApiError::Status(code, said.map(str::to_string));
+        assert!(refuses(Kind::Bambuddy, &e(401, Some("Invalid API key")), false));
+        assert!(!refuses(Kind::Bambuddy, &e(401, None), true));
+        assert!(!refuses(Kind::Bambuddy, &e(403, Some("Missing permission")), false));
+        assert!(refuses(Kind::Spoolman, &e(401, None), true));
+        assert!(!refuses(Kind::Spoolman, &e(401, None), false));
+    }
 
     fn status(state: &str) -> PrinterStatus {
         PrinterStatus { id: 3, name: "Workshop".into(), connected: true, state: Some(state.into()), ..Default::default() }

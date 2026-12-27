@@ -115,12 +115,13 @@ pub fn chart(points: &[Point], from: i64, to: i64, color: gtk::gdk::RGBA, unit: 
     row.append(&area);
     b.append(&row);
     let days = to - from > 26 * 3_600_000;
-    let time = |ms: i64| gtk::glib::DateTime::from_unix_local(ms / 1000).ok().and_then(|d| d.format(if days { "%a %H:%M" } else { "%H:%M" }).ok()).map(|s| s.to_string()).unwrap_or_default();
+    let time = |ms: i64| gtk::glib::DateTime::from_unix_local(ms / 1000).ok().map(|d| crate::i18n::format_date(&d, if days { "%a %H:%M" } else { "%H:%M" })).unwrap_or_default();
     let times = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     times.set_margin_start(42);
-    times.append(&gtk::Label::builder().label(time(from)).xalign(0.0).hexpand(true).css_classes(["caption", "dim-label"]).build());
-    times.append(&gtk::Label::builder().label(time((from + to) / 2)).hexpand(true).css_classes(["caption", "dim-label"]).build());
-    times.append(&gtk::Label::builder().label(time(to)).xalign(1.0).hexpand(true).css_classes(["caption", "dim-label"]).build());
+    // (Day and time below each other when three of them don't fit beside each other: large text.)
+    for (ms, x, justify) in [(from, 0.0, gtk::Justification::Left), ((from + to) / 2, 0.5, gtk::Justification::Center), (to, 1.0, gtk::Justification::Right)] {
+        times.append(&gtk::Label::builder().label(time(ms)).xalign(x).yalign(0.0).hexpand(true).wrap(true).justify(justify).css_classes(["caption", "dim-label"]).build());
+    }
     b.append(&times);
     b.upcast()
 }

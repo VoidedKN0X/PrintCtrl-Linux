@@ -269,10 +269,22 @@ pub enum PinResult {
     Keyring,
     /// What the PIN is checked with is gone. The PIN isn't wrong; not counted.
     KeyGone,
+    /// The PIN was right, but the app locked while it was checked.
+    Locked,
 }
 
 /// Checks `pin` (slow on purpose; call it off the main thread). Every try is counted before it's checked.
 pub fn unlock_with_pin(pin: &str) -> PinResult {
+    check_pin(pin, || true)
+}
+
+/// The same for a question inside the app, made when it had been locked `at` times: the right PIN opens nothing when
+/// the lock came on meanwhile.
+pub fn confirm_with_pin(pin: &str, at: u32) -> PinResult {
+    check_pin(pin, || locks() == at)
+}
+
+fn check_pin(pin: &str, still: impl Fn() -> bool) -> PinResult {
     guard::ask_again();
     if lockout_remaining() > 0 {
         return PinResult::LockedOut;
@@ -303,6 +315,10 @@ pub fn unlock_with_pin(pin: &str) -> PinResult {
         save_mark();
     }
     if let Ok(mut v) = VAULT_KEY.lock() {
+        // (Asked while it is held: locking counts first and then takes the key away.)
+        if !still() {
+            return PinResult::Locked;
+        }
         *v = Some(k);
     }
     crate::data::reset::cancel();
