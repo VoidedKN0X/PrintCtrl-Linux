@@ -376,7 +376,7 @@ fn detail(w: &Window, body: &gtk::Box, via: bool, s: &InventorySpool, slot: Opti
         move || widgets::message(&w, t("Wait until the print ends"), &f("This spool is in {a0}, which is printing. Bambuddy adds what the whole print used when it finishes, so weighing or changing what's left now would count part of this print twice. Weigh it once the print is done.", &[("a0", &pn)]))
     };
     let unknown_note: Vec<(String, &'static str)> = if phase_unknown { vec![(t("PrintCtrl can't see whether the printer this spool is in is printing right now. If it is, wait until the print ends, or part of it gets counted twice.").to_string(), "warning-text")] } else { vec![] };
-    let actions = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).homogeneous(true).min_children_per_line(3).max_children_per_line(6).column_spacing(6).row_spacing(6).build();
+    let actions = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).homogeneous(true).min_children_per_line(if widgets::large_text() { 2 } else { 3 }).max_children_per_line(if widgets::large_text() { 2 } else { 6 }).column_spacing(6).row_spacing(6).build();
     actions.set_margin_start(12);
     actions.set_margin_end(12);
     actions.set_margin_top(8);

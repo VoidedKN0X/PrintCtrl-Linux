@@ -699,9 +699,11 @@ pub fn open_spool(win: &Window, id: i64) {
                 // (the row used to scroll sideways with its last button cut by the screen edge).
                 let actions = gtk::Grid::builder().column_spacing(8).row_spacing(8).column_homogeneous(true).margin_start(16).margin_end(16).margin_top(8).build();
                 let placed = Cell::new(0);
+                // (Large text: two to a row, or their words break.)
+                let per_row = if widgets::large_text() { 2 } else { 3 };
                 let place = |b: gtk::Button| {
                     b.set_hexpand(true);
-                    actions.attach(&b, placed.get() % 3, placed.get() / 3, 1, 1);
+                    actions.attach(&b, placed.get() % per_row, placed.get() / per_row, 1, 1);
                     placed.set(placed.get() + 1);
                 };
                 {

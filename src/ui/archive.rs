@@ -882,6 +882,9 @@ fn result_group(win: &Window, api: &Api, a: &Archive, reload: Rc<dyn Fn()>) -> g
             d.present(Some(w.widget()));
         });
     }
+    if widgets::large_text() {
+        row.set_orientation(gtk::Orientation::Vertical);
+    }
     row.append(&good);
     row.append(&bad);
     col.append(&row);

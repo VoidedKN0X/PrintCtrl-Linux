@@ -147,6 +147,16 @@ pub fn card(win: &Window, p: &LivePrinter) -> gtk::Widget {
             if let Some(left) = s.remaining_time {
                 inner.append(&gtk::Label::builder().label(fmt::minutes(left)).css_classes(["data"]).build());
             }
+            // The ring doesn't grow with the text: above 1.2 times, what stands inside would lie on it.
+            if widgets::text_scale() > 1.2 {
+                let mut labels: Vec<gtk::Widget> = std::iter::successors(num.first_child(), |w| w.next_sibling()).collect();
+                labels.extend(num.next_sibling());
+                for l in labels.iter().filter_map(|w| w.downcast_ref::<gtk::Label>()) {
+                    let small = gtk::pango::AttrList::new();
+                    small.insert(gtk::pango::AttrFloat::new_scale(1.2 / widgets::text_scale()));
+                    l.set_attributes(Some(&small));
+                }
+            }
             b.append(&widgets::ring(p.id(), pct as f64 / 100.0, 236, 18.0, &inner));
             if let Some(left) = s.remaining_time.filter(|l| *l > 0) {
                 let l = gtk::Label::builder().label(fmt::clock(fmt::now_ms() + left * 60_000)).css_classes(["data"]).halign(gtk::Align::Center).build();

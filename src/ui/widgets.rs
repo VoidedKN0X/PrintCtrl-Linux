@@ -155,13 +155,16 @@ fn fit_title(hb: &adw::HeaderBar, tl: &gtk::Label) {
                 }
                 a
             };
-            let fits = [1.0, 0.9, 0.8].into_iter().find(|scale| {
+            let two_lines = |scale: f64, mode: gtk::pango::WrapMode| {
                 let l = tl.create_pango_layout(Some(tl.text().as_str()));
-                l.set_attributes(Some(&smaller(*scale)));
-                l.set_wrap(gtk::pango::WrapMode::WordChar);
+                l.set_attributes(Some(&smaller(scale)));
+                l.set_wrap(mode);
                 l.set_width(room * gtk::pango::SCALE);
-                l.line_count() <= 2
-            });
+                l.line_count() <= 2 && l.pixel_size().0 <= room
+            };
+            // (With its words whole if that's possible.)
+            let sizes = [1.0, 0.9, 0.8, 0.72];
+            let fits = [gtk::pango::WrapMode::Word, gtk::pango::WrapMode::WordChar].into_iter().find_map(|mode| sizes.into_iter().find(|s| two_lines(*s, mode)));
             tl.set_attributes(Some(&smaller(fits.unwrap_or(1.0))));
             tl.set_wrap(fits.is_some());
         }
@@ -326,6 +329,12 @@ pub fn button_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, on: i
 /// A row with a value on the right (details tables).
 pub fn value_row(title: &str, value: &str) -> adw::ActionRow {
     let r = adw::ActionRow::builder().title(glib::markup_escape_text(title)).build();
+    // Large text: the value below its name, or both break letter by letter.
+    if large_text() {
+        r.set_subtitle(&glib::markup_escape_text(value));
+        r.set_subtitle_selectable(true);
+        return r;
+    }
     let v = gtk::Label::builder().label(value).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(1.0).selectable(true).css_classes(["dim-label"]).build();
     v.set_max_width_chars(28);
     // Short values keep to one line instead of being squeezed letter by letter.
