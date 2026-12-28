@@ -129,8 +129,7 @@ fn erase() -> bool {
     let _ = std::fs::remove_file(config.join("autostart/com.vknxworks.PrintCtrl.Background.desktop"));
     let _ = std::fs::remove_file(config.join("ntfyctrl/apps.d").join(format!("{}.json", crate::app_id())));
     // The keyring only has the keys of the files that go here: without those files they open nothing.
-    let _ = crate::rt::rt().block_on(forget_items());
-    let mut ok = true;
+    let mut ok = crate::rt::rt().block_on(forget_items());
     ok &= empty(&gtk::glib::user_config_dir().join("printctrl"), &["lock.json", "lock.json.copy", "lock.json.tries", "lock.json.writer", MARKER]);
     ok &= empty(&gtk::glib::user_data_dir().join("printctrl"), &[]);
     ok &= empty(&gtk::glib::user_cache_dir().join("printctrl"), &[]);
