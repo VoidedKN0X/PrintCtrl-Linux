@@ -414,6 +414,7 @@ fn apply_restore(win: &Window, v: &Value) {
             } else {
                 t("API keys and logins aren't in settings files. Enter them again so PrintCtrl can connect.")
             }));
+            d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
             let first = missing[0];
             d.add_responses(&[("later", t("Later")), ("open", if first == Kind::Bambuddy { t("Set up Bambuddy") } else { t("Set up Spoolman") })]);
             d.set_response_appearance("open", adw::ResponseAppearance::Suggested);

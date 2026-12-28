@@ -813,6 +813,7 @@ fn delete_spool(win: &Window, s: &Spool, reload: Rc<dyn Fn()>) {
         f("{a0} (ID {a1}) and its weight history are removed from Spoolman. This can't be undone, and any label or NFC tag for it stops working.\n\nIf you just used it up or don't want to see it, archive it instead: it's hidden from the list and you can bring it back any time.", &[("a0", &name), ("a1", &s.id)])
     };
     let d = adw::AlertDialog::new(Some(t("Delete this spool for good?")), Some(&body));
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.add_response("cancel", t("Cancel"));
     if !s.archived {
         d.add_response("archive", t("Archive instead"));
