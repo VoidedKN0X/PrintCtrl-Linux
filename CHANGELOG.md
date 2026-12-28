@@ -4,6 +4,11 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-28)
+
+The Queue no longer jumps up by itself after you tapped an arrow and scrolled down.
+- **Fixed:** A page could keep old values until your next touch, when the end of a touch was missed.
+
 ## v1.0.23 (2026-12-27)
 
 The library loads the preview pictures of the files you see, and more as you scroll; before, it asked your server for all of them at once each time it opened. A tap on a greyed-out arrow in the queue no longer opens that print. Tried on a PC with the phone's system with 200 made-up files: 23 pictures were asked for on opening instead of 200, and each row that came into view got its picture, also after a search and in a folder. Tried on a Fairphone 6 as well: the update from 1.0.22 with a PIN, the library, and the arrows in the queue. Both with a stand-in server; a real Bambuddy was not tried.
