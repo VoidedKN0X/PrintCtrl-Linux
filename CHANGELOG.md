@@ -4,6 +4,20 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.25 (2026-12-28)
+
+what goes wrong is now said in plain words, also when the phone's keyring doesn't answer while you connect a server or save its login: PrintCtrl says so, keeps what you typed and lets you try again.
+
+**Fixed:** a long note about a print keeps its right height after the phone was turned; before, there could be an empty strip below it.
+
+**Fixed:** "Forgot PIN?" only says it is done when PrintCtrl's keys are gone from the keyring too. If the keyring doesn't answer, the app lock stays on and you can try again.
+
+**Fixed:** the app PIN and the saved logins survive a change of the phone's keyring service (from gnome-keyring to oo7). Before, a PIN changed after such a switch could end up in the keyring twice. Found by testing on a PC. Also closed: in rare cases a check at the start could keep the app from opening (seen in another Ctrl app, not in this one).
+
+**Better:** at a large text size long answers and lines are shown whole.
+
+Checked on a Fairphone 6 with a made-up server: update from 1.0.24 with a PIN, PIN changed, old PIN refused, the server still there. The rest was checked on a PC with the phone's system.
+
 ## v1.0.24 (2026-12-28)
 
 The Queue no longer jumps up by itself after you tapped an arrow and scrolled down.
