@@ -624,6 +624,7 @@ fn edit_dialog(win: &Window, a: &Archive, on_saved: Rc<dyn Fn()>) {
     frame.append(&notes);
     notes.set_hexpand(true);
     body.append(&frame);
+    widgets::follows_width(&notes);
     body.append(&widgets::label(t("Tags")));
     let tags: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(parse_tags(a.tags.as_deref())));
     let tag_box = widgets::flow();
@@ -870,6 +871,7 @@ fn result_group(win: &Window, api: &Api, a: &Archive, reload: Rc<dyn Fn()>) -> g
             let frame = gtk::Box::builder().css_classes(["notes-frame"]).build();
             frame.append(&notes);
             body.append(&frame);
+            widgets::follows_width(&notes);
             let confirm = widgets::cta(t("Mark as failed"), None, |_| {});
             body.append(&confirm);
             let d = widgets::sheet(t("Mark as failed"), &body);
