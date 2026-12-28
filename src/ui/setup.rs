@@ -419,15 +419,26 @@ fn attempt(c: &Rc<Ctx>) {
 }
 
 fn save(c: &Rc<Ctx>, server: Server, secrets: &Secrets) {
-    match servers::save(c.kind, server, Some(secrets)) {
-        Ok(()) => {
-            crate::notify::apply();
-            if c.win.nav().find_page("home").is_some() && c.win.nav().visible_page().as_ref() == Some(&c.page) {
-                c.win.pop();
+    let (c, kind, secrets) = (c.clone(), c.kind, secrets.clone());
+    set_busy(&c, true);
+    rt::spawn_local(async move {
+        // (Not in the window's own thread: the keyring can take its time, or asks for its password.)
+        let r = rt::run(async move { tokio::task::spawn_blocking(move || servers::save(kind, server, Some(&secrets))).await }).await;
+        set_busy(&c, false);
+        match r.unwrap_or_else(|e| Err(e.into())) {
+            Ok(()) => {
+                servers::reload();
+                crate::notify::apply();
+                if c.win.nav().find_page("home").is_some() && c.win.nav().visible_page().as_ref() == Some(&c.page) {
+                    c.win.pop();
+                }
+            }
+            Err(e) => {
+                c.result.set_visible(false);
+                show_error(&c, &crate::ui::util::humanize(&e));
             }
         }
-        Err(e) => show_error(c, &crate::ui::util::humanize(&e)),
-    }
+    });
 }
 
 fn message(e: &ApiError) -> String {
