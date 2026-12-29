@@ -348,6 +348,20 @@ fn save_picture(win: &Window, id: i64, name: &str) {
     win.toast(if ok { t("Saved to Pictures/PrintCtrl") } else { t("Couldn't save the picture") });
 }
 
+/// One direction of the full-screen camera: how much fits, how large the picture is, and the part of it in the middle.
+#[derive(Clone, Copy)]
+struct Seen {
+    page: f64,
+    size: f64,
+    middle: f64,
+}
+
+impl Default for Seen {
+    fn default() -> Self {
+        Seen { page: 0.0, size: 0.0, middle: 0.5 }
+    }
+}
+
 /// Full-screen camera.
 pub fn open(win: &Window, id: i64) {
     let lp = crate::live::printer(id);
@@ -369,23 +383,56 @@ pub fn open(win: &Window, id: i64) {
     // Pinch to zoom (1× to 6×), drag to look around, double-tap to reset.
     let scale = Rc::new(Cell::new(1.0f64));
     let base = Rc::new(Cell::new(1.0f64));
+    // Which part is in sight, from side to side and from top to bottom.
+    let (sx, sy) = (Rc::new(Cell::new(Seen::default())), Rc::new(Cell::new(Seen::default())));
+    for (adj, seen) in [(scroller.hadjustment(), &sx), (scroller.vadjustment(), &sy)] {
+        let seen = seen.clone();
+        adj.connect_value_changed(move |adj| {
+            let was = seen.get();
+            // (Not while the phone is being turned: then the place is cut to the new size.)
+            if was.size > was.page && adj.page_size() == was.page {
+                seen.set(Seen { middle: (adj.value() + was.page / 2.0) / was.size, ..was });
+            }
+        });
+    }
     let apply = {
         // (Weak: the scroller itself holds one of these.)
-        let (scroller, holder, scale, zoom_label) = (scroller.downgrade(), holder.downgrade(), scale.clone(), zoom_label.clone());
+        let (scroller, holder, pic, scale, zoom_label) = (scroller.downgrade(), holder.downgrade(), pic.downgrade(), scale.clone(), zoom_label.clone());
+        let (sx, sy) = (sx.clone(), sy.clone());
         move |center: Option<(f64, f64)>| {
             let (Some(scroller), Some(holder)) = (scroller.upgrade(), holder.upgrade()) else { return };
             let s = scale.get();
+            let (ha, va) = (scroller.hadjustment(), scroller.vadjustment());
+            let (w, h) = (ha.page_size(), va.page_size());
+            // The picture itself, without the black beside it: only that is looked around in.
+            let ratio = pic.upgrade().and_then(|p| p.paintable()).map(|p| p.intrinsic_aspect_ratio()).filter(|r| *r > 0.0).unwrap_or(w / h.max(1.0));
+            let pw = w.min(h * ratio);
             // What is under the fingers (else the middle) stays there. Set before the picture is laid out again: a place
             // that is set later is cut to the size from before, and the picture lies too low.
-            for (adj, at) in [(scroller.hadjustment(), center.map(|c| c.0)), (scroller.vadjustment(), center.map(|c| c.1))] {
-                let page = adj.page_size();
+            let place = |adj: &gtk::Adjustment, seen: &Cell<Seen>, new: f64, at: Option<f64>| {
+                let (page, old) = (adj.page_size(), seen.get());
+                let part = match at {
+                    Some(at) => (adj.value() + at - (old.page - old.size).max(0.0) / 2.0) / old.size.max(1.0),
+                    None => old.middle,
+                };
                 let at = at.unwrap_or(page / 2.0);
-                let part = (adj.value() + at) / adj.upper().max(1.0);
-                adj.set_upper(page * s);
-                adj.set_value(part * page * s - at);
-            }
-            let size = |v: i32| if s > 1.01 { (v as f64 * s) as i32 } else { -1 };
-            holder.set_size_request(size(scroller.width()), size(scroller.height()));
+                let upper = new.max(page);
+                let value = (part * new + (page - new).max(0.0) / 2.0 - at).clamp(0.0, upper - page);
+                // (Without fingers the middle that was chosen is kept, also where the edge doesn't allow it: turned back it's there again.)
+                let middle = match () {
+                    _ if s <= 1.0 => 0.5,
+                    _ if center.is_none() => old.middle,
+                    _ if new > page => (value + page / 2.0) / new,
+                    _ => 0.5,
+                };
+                adj.set_upper(upper);
+                adj.set_value(value);
+                seen.set(Seen { page, size: new, middle });
+                upper
+            };
+            let (nw, nh) = (place(&ha, &sx, pw * s, center.map(|c| c.0)), place(&va, &sy, pw / ratio * s, center.map(|c| c.1)));
+            let size = |new: f64, page: f64| if new > page { new.ceil() as i32 } else { -1 };
+            holder.set_size_request(size(nw, w), size(nh, h));
             zoom_label.set_visible(s > 1.01);
             zoom_label.set_label(&format!("{}×", crate::fmt::decimal(&format!("{s:.1}"))));
         }
@@ -429,6 +476,16 @@ pub fn open(win: &Window, id: i64) {
         });
     }
     root.add_controller(click);
+    {
+        // The first picture says how wide and how high it is.
+        let (apply, known) = (apply.clone(), Cell::new(0.0));
+        pic.connect_paintable_notify(move |p| {
+            let ratio = p.paintable().map_or(0.0, |p| p.intrinsic_aspect_ratio());
+            if ratio > 0.0 && known.replace(ratio) != ratio {
+                apply(None);
+            }
+        });
+    }
     {
         // The phone is turned: the same zoom at the new size (after the layout that is running).
         let apply = apply.clone();
