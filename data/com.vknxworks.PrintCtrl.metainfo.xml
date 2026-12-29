@@ -86,6 +86,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.26" date="2026-12-29">
+      <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.26</url>
+    </release>
     <release version="1.0.25" date="2026-12-28">
       <description>
         <p>A long note about a print keeps its right height after the phone was turned; before, there could be an empty strip below it.</p>

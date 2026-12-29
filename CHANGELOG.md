@@ -4,6 +4,14 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2026-12-29)
+
+when you turn the phone while typing, or the keyboard opens, the field you type in stays in sight and you go on typing in it, also in questions such as "Your link". In long notes about a print, the page follows the line you write.
+
+**Better:** with the phone on its side, a page without anything to show uses the height there is, and the last row of a list stops above the bar at the bottom.
+
+Checked on a Fairphone 6 with a made-up server and a test build of the same code: update from 1.0.25 with a PIN, a wrong PIN refused, typing in "Your link", the statistics with large text. The rest was checked on a PC with the phone's system. Not tried: turning the phone itself, scrolling with a real finger, and a real Bambuddy with this version.
+
 ## v1.0.25 (2026-12-28)
 
 what goes wrong is now said in plain words, also when the phone's keyring doesn't answer while you connect a server or save its login: PrintCtrl says so, keeps what you typed and lets you try again.
