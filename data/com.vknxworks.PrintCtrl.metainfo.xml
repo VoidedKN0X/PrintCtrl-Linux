@@ -86,6 +86,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.27" date="2026-12-29">
+      <description>
+        <p>Until now the full-screen camera showed mostly black after you zoomed in with two fingers, because the picture lay far too low. Now what is between your fingers stays there, you look around inside the picture and not in the black beside it, and turning the phone keeps the zoom and the place. Tested on a PC with the phone's system, two fingers on its screen and a made-up printer: zooming in and out, also at a corner and in very large text, looking around, turning there and back, and a camera that is set to a quarter turn. On a Fairphone 6: the update from 1.0.26 with a PIN, and opening the full-screen camera. Not tried: zooming with real fingers on the phone, and a real printer.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.27</url>
+    </release>
     <release version="1.0.26" date="2026-12-29">
       <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.26</url>
     </release>

@@ -4,6 +4,10 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.27 (2026-12-29)
+
+**Fixed: zooming in on the printer's camera shows the picture again.** Until now the full-screen camera showed mostly black after you zoomed in with two fingers, because the picture lay far too low. Now what is between your fingers stays there, you look around inside the picture and not in the black beside it, and turning the phone keeps the zoom and the place. Tested on a PC with the phone's system, two fingers on its screen and a made-up printer: zooming in and out, also at a corner and in very large text, looking around, turning there and back, and a camera that is set to a quarter turn. On a Fairphone 6: the update from 1.0.26 with a PIN, and opening the full-screen camera. Not tried: zooming with real fingers on the phone, and a real printer.
+
 ## v1.0.26 (2026-12-29)
 
 when you turn the phone while typing, or the keyboard opens, the field you type in stays in sight and you go on typing in it, also in questions such as "Your link". In long notes about a print, the page follows the line you write.
