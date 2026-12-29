@@ -45,24 +45,30 @@ Everything PrintCtrl for Android does, on a Linux phone:
   search, filters, live weights, low-stock warnings, weigh-in and adjustments, editing, archiving or
   deleting spools, filaments and manufacturers, SpoolmanDB lookup, **QR label scanning** (camera or a
   picture), putting a spool in an AMS slot, and each spool's usage history.
-- **Notifications:** a progress notification with Pause/Stop while printing, a camera picture after
-  the first layer, and alerts (print finished, failed, paused, errors, drying done, low stock) from
-  PrintCtrl's own background checks or instantly through your own **ntfy** server, with the checks
-  as a fallback. With alerts on, PrintCtrl keeps running with the window closed and starts at login;
-  turn **Run in the background** off and it ends with its window (alerts only while it is open).
+- **Notifications:** a progress notification with Pause/Stop while printing, a camera picture after the
+  first layer, and alerts (print finished, failed, paused, errors, drying done, low stock) from
+  PrintCtrl's own background checks or instantly through your own **ntfy** server, with the checks as a
+  fallback. With alerts on, PrintCtrl keeps running with the window closed and starts at login; turn
+  **Run in the background** off and it ends with its window (alerts only while it is open). With
+  [NtfyCtrl](https://github.com/VoidedKN0X/NtfyCtrl-Linux) installed and switched on, PrintCtrl doesn't
+  keep running for this: NtfyCtrl's small service wakes it for each push or check. It then only keeps
+  running while a print is followed by the progress notification or a drying cycle waits for its end.
 - **Two addresses per server**, picked on the You page; **self-signed certificates** trusted per
   server by fingerprint; plain HTTP only after a warning; redirects to other servers refused.
 - **App lock** with its own PIN and optional fingerprint unlock (fprintd); API keys and logins are
   encrypted with a key in the keyring (gnome-keyring), and with the PIN while locked. "Forgot PIN?" asks for the phone's own
   password and erases everything PrintCtrl keeps here, the lock last.
 - **Back up and restore** settings and servers to a file (never API keys or passwords).
-- **Ctrl Tonal look**, as in PrintCtrl 1.17 for Android: every screen built from deep tones of one
+- **Ctrl Tonal look**, as in PrintCtrl for Android: every screen built from deep tones of one
   colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one
   tone above the background with icons in small tiles, the glowing progress ring for a running print,
   and the floating pill tab bar (see-through in the bar tone over a blur of what scrolls under it; the selected tab on a soft accent pill
   with its name). System, Light, Dark and Pure black themes. **Colour from wallpaper** (on by default)
   takes the tones from the phone's accent colour, otherwise from PrintCtrl's teal; **Reduce
-  transparency** makes the tab bar solid. Switches and tabs tick through feedbackd. System fonts only.
+  transparency** makes the tab bar solid. System fonts only.
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one after a wrong
+  PIN. They follow the phone's own feedback setting (feedbackd): on silent nothing vibrates. The app has
+  no switch of its own for them.
 - **A hidden easter egg**: keep a printer's page open while a print finishes and the oven goes "Ding!".
 - English, Dutch, French and German following the phone's language.
 
@@ -128,7 +134,7 @@ hiding names on the lock screen as Android decides it (PrintCtrl hides printer a
 notifications while the app lock is on),
 **NFC spool tags** (no NFC stack for apps on Phosh; the tag buttons are hidden as on phones without
 NFC), the tablet and foldable layouts' Android window classes (the GTK layout adapts by itself), and
-the Android Keystore/StrongBox (keys live in the keyring instead). **Colour from wallpaper**: Phosh
+the Android Keystore (keys live in the keyring instead). **Colour from wallpaper**: Phosh
 offers apps no wallpaper colours (Material You), so PrintCtrl works its tones out from the accent colour
 chosen in the phone's settings (libadwaita's system accent) the same way Android does from its own
 colour. **The app icon** is the Android one on its dark tile: a desktop icon can't switch tiles with
