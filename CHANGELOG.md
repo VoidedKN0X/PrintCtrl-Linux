@@ -4,6 +4,14 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.28 (2026-12-30)
+
+**Fixed: long names stay on the screen.** A long name without spaces, of a printer, a print or a spool, made some pages wider than the screen in normal or very large text. Such names now go on in the next line, and a long value stands under its name. The temperature graph waits for half a minute of values before it draws a line.
+
+**The app lock.** With a keyboard, Enter gives your PIN also when a digit button has the focus; before, it typed that digit. After "Forgot PIN?" and Cancel you can type at once. And "Forgot PIN?" erases nothing any more if you opened the app with your finger while your phone was still asking for its password.
+
+Tested on a PC with the phone's system and a made-up server: the pages with long names in normal and very large text, the pages in German and French in very large text, the PIN page with a keyboard, the PIN page and its questions in German and French in very large text upright and on its side, "Forgot PIN?" refused, agreed to, and agreed to after the app was opened by a made-up fingerprint. On a Fairphone 6: the update from 1.0.27 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked, a printer's page with its temperature graph. Not tried: a real Bambuddy server or printer, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.27 (2026-12-29)
 
 **Fixed: zooming in on the printer's camera shows the picture again.** Until now the full-screen camera showed mostly black after you zoomed in with two fingers, because the picture lay far too low. Now what is between your fingers stays there, you look around inside the picture and not in the black beside it, and turning the phone keeps the zoom and the place. Tested on a PC with the phone's system, two fingers on its screen and a made-up printer: zooming in and out, also at a corner and in very large text, looking around, turning there and back, and a camera that is set to a quarter turn. On a Fairphone 6: the update from 1.0.26 with a PIN, and opening the full-screen camera. Not tried: zooming with real fingers on the phone, and a real printer.
