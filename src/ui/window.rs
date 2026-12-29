@@ -35,8 +35,10 @@ impl Window {
             .default_width(400)
             .default_height(800)
             .width_request(360)
-            .height_request(294)
+            .height_request(120)
             .build();
+        crate::ui::calm::dialogs(&win);
+        crate::ui::inview::pages(&win);
         crate::ui::cover::install(&win, &overlay);
         crate::ui::widgets::watch_press(&win);
         crate::rt::watch_touch(&win);

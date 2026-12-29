@@ -93,7 +93,8 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
 }
 
 pub fn page(win: &Window) -> adw::NavigationPage {
-    let stack = adw::ViewStack::new();
+    // (Each tab as high as it needs to be, not as the highest of them: with the keyboard open there is little height.)
+    let stack = adw::ViewStack::builder().vhomogeneous(false).build();
     let bambuddy = servers::get(Kind::Bambuddy).is_some();
     let mut tabs: Vec<(&'static str, &'static str, &'static str)> = vec![];
     if bambuddy {
@@ -133,6 +134,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    crate::ui::room::bar(win.widget(), &bar_blur);
     if tabs.len() > 1 {
         // Tablets and landscape: the tabs move to the header, the floating bar goes.
         let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
