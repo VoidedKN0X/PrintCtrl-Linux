@@ -370,23 +370,24 @@ pub fn open(win: &Window, id: i64) {
     let scale = Rc::new(Cell::new(1.0f64));
     let base = Rc::new(Cell::new(1.0f64));
     let apply = {
-        let (scroller, holder, scale, zoom_label) = (scroller.clone(), holder.clone(), scale.clone(), zoom_label.clone());
+        // (Weak: the scroller itself holds one of these.)
+        let (scroller, holder, scale, zoom_label) = (scroller.downgrade(), holder.downgrade(), scale.clone(), zoom_label.clone());
         move |center: Option<(f64, f64)>| {
+            let (Some(scroller), Some(holder)) = (scroller.upgrade(), holder.upgrade()) else { return };
             let s = scale.get();
-            let (w, h) = (scroller.width() as f64, scroller.height() as f64);
-            let ha = scroller.hadjustment();
-            let va = scroller.vadjustment();
-            let (cx, cy) = center.unwrap_or((w / 2.0, h / 2.0));
-            let fx = (ha.value() + cx) / ha.upper().max(1.0);
-            let fy = (va.value() + cy) / va.upper().max(1.0);
-            holder.set_size_request((w * s) as i32, (h * s) as i32);
+            // What is under the fingers (else the middle) stays there. Set before the picture is laid out again: a place
+            // that is set later is cut to the size from before, and the picture lies too low.
+            for (adj, at) in [(scroller.hadjustment(), center.map(|c| c.0)), (scroller.vadjustment(), center.map(|c| c.1))] {
+                let page = adj.page_size();
+                let at = at.unwrap_or(page / 2.0);
+                let part = (adj.value() + at) / adj.upper().max(1.0);
+                adj.set_upper(page * s);
+                adj.set_value(part * page * s - at);
+            }
+            let size = |v: i32| if s > 1.01 { (v as f64 * s) as i32 } else { -1 };
+            holder.set_size_request(size(scroller.width()), size(scroller.height()));
             zoom_label.set_visible(s > 1.01);
             zoom_label.set_label(&format!("{}×", crate::fmt::decimal(&format!("{s:.1}"))));
-            let (ha2, va2) = (ha.clone(), va.clone());
-            glib::idle_add_local_once(move || {
-                ha2.set_value(fx * ha2.upper() - cx);
-                va2.set_value(fy * va2.upper() - cy);
-            });
         }
     };
     let zoom = gtk::GestureZoom::new();
@@ -429,10 +430,11 @@ pub fn open(win: &Window, id: i64) {
     }
     root.add_controller(click);
     {
-        let (scale, apply) = (scale.clone(), apply.clone());
-        scroller.connect_notify_local(Some("width"), move |_, _| {
-            let _ = scale.get();
-            apply(None);
+        // The phone is turned: the same zoom at the new size (after the layout that is running).
+        let apply = apply.clone();
+        scroller.hadjustment().connect_page_size_notify(move |_| {
+            let apply = apply.clone();
+            glib::idle_add_local_once(move || apply(None));
         });
     }
     let (page, header) = widgets::page(&name, &root);
