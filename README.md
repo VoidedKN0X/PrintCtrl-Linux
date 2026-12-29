@@ -117,7 +117,12 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-PrintCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+PrintCtrl has no server of its own and no analytics. It only talks to:
+
+- **the Bambuddy and Spoolman servers you add**, never the printers directly
+- **your ntfy server**, only when you turn on push
+
+The links on the You page and the links you tap open in your browser.
 
 ## Security
 
