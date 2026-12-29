@@ -90,7 +90,7 @@ fn project_card(win: &Window, p: &ProjectBrief) -> gtk::Widget {
     title.append(&gtk::Label::builder().label(&p.name).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
     texts.append(&title);
     if let Some(d) = p.description.clone().filter(|d| !d.trim().is_empty()) {
-        texts.append(&gtk::Label::builder().label(d).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
+        texts.append(&gtk::Label::builder().label(d).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
     }
     let mut status = vec![status_label(&p.status).to_string()];
     if let Some(pr) = priority_label(&p.priority) {
@@ -247,7 +247,7 @@ pub fn open_project(win: &Window, id: i64) {
         head.set_margin_top(8);
         let title = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         title.append(&color_dot(p.color.as_deref()));
-        title.append(&gtk::Label::builder().label(&p.name).xalign(0.0).wrap(true).css_classes(["title-2"]).build());
+        title.append(&gtk::Label::builder().label(&p.name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-2"]).build());
         head.append(&title);
         let mut st = vec![status_label(&p.status).to_string()];
         if let Some(pr) = priority_label(&p.priority) {

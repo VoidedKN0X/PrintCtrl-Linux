@@ -85,5 +85,8 @@
 "Previous month": "Vorige maand",
 "Next month": "Volgende maand",
 "Next year": "Volgend jaar",
-"This can't be read any more. Enter it again.": "Dit kan niet meer gelezen worden. Voer het opnieuw in."
+"This can't be read any more. Enter it again.": "Dit kan niet meer gelezen worden. Voer het opnieuw in.",
+"PrintCtrl has no analytics or tracking. It only talks to your own Bambuddy and Spoolman servers. With push through ntfy on, it also connects to the ntfy server you chose.": "PrintCtrl heeft geen analytics of tracking. De app praat alleen met je eigen Bambuddy- en Spoolman-servers. Staat push via ntfy aan, dan maakt de app ook verbinding met de ntfy-server die je koos.",
+"Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
+"Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd."
 }

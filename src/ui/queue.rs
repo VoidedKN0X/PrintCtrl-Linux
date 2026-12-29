@@ -91,7 +91,7 @@ fn row(win: &Window, item: &QueueItem, pending: &[QueueItem], reload: &Rc<dyn Fn
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 3);
     texts.set_hexpand(true);
     texts.set_valign(gtk::Align::Center);
-    texts.append(&gtk::Label::builder().label(item.name()).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
+    texts.append(&gtk::Label::builder().label(item.name()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
     let status = if printing {
         Some(t("Printing").to_string())
     } else if item.manual_start {
@@ -100,7 +100,7 @@ fn row(win: &Window, item: &QueueItem, pending: &[QueueItem], reload: &Rc<dyn Fn
         item.scheduled_time.as_deref().and_then(parse_instant).map(|at| f("Starts {a0}", &[("a0", &fmt::at(at))]))
     };
     if let Some(s) = status {
-        texts.append(&gtk::Label::builder().label(s).xalign(0.0).wrap(true).css_classes(["caption", if printing { "accent-text" } else { "warning-text" }]).build());
+        texts.append(&gtk::Label::builder().label(s).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["caption", if printing { "accent-text" } else { "warning-text" }]).build());
     }
     let where_ = item.printer_name.clone().or(item.target_model.clone().map(|m| f("Any {a0}", &[("a0", &m)]))).unwrap_or_else(|| t("Any printer").to_string());
     let mut meta = vec![where_];

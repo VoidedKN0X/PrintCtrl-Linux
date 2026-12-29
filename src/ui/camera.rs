@@ -280,7 +280,7 @@ pub fn view(id: i64, rotation: i64) -> (gtk::Overlay, gtk::Picture) {
     o.add_overlay(&spinner);
     let error = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(8).halign(gtk::Align::Center).valign(gtk::Align::Center).visible(false).build();
     error.append(&gtk::Image::builder().icon_name("camera-disabled-symbolic").pixel_size(24).build());
-    let error_l = gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).css_classes(["caption"]).build();
+    let error_l = gtk::Label::builder().wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).css_classes(["caption"]).build();
     error_l.set_margin_start(24);
     error_l.set_margin_end(24);
     error.append(&error_l);

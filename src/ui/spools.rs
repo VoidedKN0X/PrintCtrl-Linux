@@ -108,7 +108,7 @@ fn spool_row(win: &Window, s: &Spool, low_stock: u32) -> gtk::Widget {
     b.append(&widgets::swatch(&s.colors(), 44, 14.0, false));
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
     texts.set_hexpand(true);
-    texts.append(&gtk::Label::builder().label(spool_name(s)).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
+    texts.append(&gtk::Label::builder().label(spool_name(s)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
     let mut meta = vec![];
     if let Some(m) = &s.filament.material {
         meta.push(m.clone());
@@ -1067,7 +1067,7 @@ fn spool_form(win: &Window, body: &gtk::Box, page: &adw::NavigationPage, fl: Fil
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
     texts.set_hexpand(true);
     texts.set_valign(gtk::Align::Center);
-    texts.append(&gtk::Label::builder().label(if fl.display_name().is_empty() { format!("#{}", fl.id) } else { fl.display_name() }).xalign(0.0).wrap(true).css_classes(["job-title"]).build());
+    texts.append(&gtk::Label::builder().label(if fl.display_name().is_empty() { format!("#{}", fl.id) } else { fl.display_name() }).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
     texts.append(&widgets::meta_row(&fl.material.clone().into_iter().collect::<Vec<_>>(), &[]));
     head.append(&texts);
     let change_b = gtk::Button::builder().label(t("Change")).css_classes(["flat"]).valign(gtk::Align::Center).build();

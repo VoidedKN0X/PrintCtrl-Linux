@@ -112,7 +112,7 @@ fn content(win: &Window) -> gtk::Box {
         (_, Some(a)) => a,
         _ => set.iter().map(|k| k.name()).collect::<Vec<_>>().join("  ·  "),
     };
-    texts.append(&gtk::Label::builder().label(line).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
+    texts.append(&gtk::Label::builder().label(line).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
     head.append(&texts);
     body.append(&head);
 

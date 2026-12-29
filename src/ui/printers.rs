@@ -168,7 +168,7 @@ pub fn card(win: &Window, p: &LivePrinter) -> gtk::Widget {
                 let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
                 texts.set_hexpand(true);
                 texts.set_valign(gtk::Align::Center);
-                let jl = gtk::Label::builder().label(&job).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build();
+                let jl = gtk::Label::builder().label(&job).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build();
                 texts.append(&jl);
                 let facts = job_facts(p);
                 let skip = if s.progress.is_some() { 1 } else { 0 };
@@ -207,7 +207,7 @@ pub fn card(win: &Window, p: &LivePrinter) -> gtk::Widget {
                     let texts = gtk::Box::new(gtk::Orientation::Vertical, 6);
                     texts.set_hexpand(true);
                     texts.set_valign(gtk::Align::Center);
-                    texts.append(&gtk::Label::builder().label(&job).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
+                    texts.append(&gtk::Label::builder().label(&job).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
                     texts.append(&widgets::progress(s.progress.unwrap_or(0.0) / 100.0, ""));
                     texts.append(&widgets::meta_row(&job_facts(p), &[]));
                     row.append(&texts);

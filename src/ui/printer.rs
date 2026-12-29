@@ -354,7 +354,7 @@ fn job_section(lp: &LivePrinter, b: &gtk::Box) {
             let texts = gtk::Box::new(gtk::Orientation::Vertical, 6);
             texts.set_hexpand(true);
             texts.set_valign(gtk::Align::Center);
-            texts.append(&gtk::Label::builder().label(&job).xalign(0.0).wrap(true).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
+            texts.append(&gtk::Label::builder().label(&job).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
             let skip = if s.progress.is_some() { 1 } else { 0 };
             texts.append(&widgets::meta_row(&facts[skip.min(facts.len())..], &[]));
             row.append(&texts);
@@ -568,6 +568,10 @@ fn temp_graph(id: i64, nozzle: bool) -> gtk::DrawingArea {
             }
             cr.stroke().ok();
         };
+        // (Nothing to draw with a line yet: a first dot looked like a dash that belongs to nothing.)
+        if samples.first().zip(samples.last()).is_none_or(|(a, b)| b.at_ms - a.at_ms < 30_000) {
+            return;
+        }
         line(cr, &target, 0.55, true);
         line(cr, &pick, 1.0, false);
     });
@@ -1294,7 +1298,7 @@ fn maintenance(pg: &Rc<Page>, holder: &gtk::Box) {
                     let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
                     let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
                     texts.set_hexpand(true);
-                    texts.append(&gtk::Label::builder().label(&m.name).xalign(0.0).wrap(true).build());
+                    texts.append(&gtk::Label::builder().label(&m.name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build());
                     let left = if m.by_days() { m.days_until_due.map(|d| f("Due in {a0} days", &[("a0", &(d.round() as i64))])) } else { Some(f("Due in {a0} print hours", &[("a0", &(m.hours_until_due.round() as i64))])) };
                     let class = if m.is_due { "error-text" } else if m.is_warning { "warning-text" } else { "dim-label" };
                     texts.append(&gtk::Label::builder().label(if m.is_due { t("Due now").to_string() } else { left.unwrap_or_default() }).xalign(0.0).wrap(true).css_classes(["caption", class]).build());
@@ -1571,7 +1575,7 @@ fn drying_row(pg: &Rc<Page>, unit: &AmsUnit, s: &PrinterStatus) -> gtk::Widget {
                     } else {
                         t("Drying scheduled").to_string()
                     };
-                    texts.append(&gtk::Label::builder().label(title).xalign(0.0).wrap(true).css_classes(if d.status == "failed" { vec!["error-text"] } else { vec![] }).build());
+                    texts.append(&gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(if d.status == "failed" { vec!["error-text"] } else { vec![] }).build());
                     let mut parts = vec![];
                     if !d.filament.trim().is_empty() {
                         parts.push(d.filament.clone());

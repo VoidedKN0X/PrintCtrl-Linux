@@ -139,7 +139,7 @@ fn privacy_group(win: &Window, s: &prefs::Prefs) -> gtk::Box {
     let footer = if lock_on && s.background_use() {
         t("Notifications or the progress notification are on, so they can still reach your printers while PrintCtrl is locked: your API key and logins are then only encrypted with a key in the phone's keyring, as without the app lock. Turn notifications and the progress notification off to keep them sealed with your PIN too. Pause and Resume in the progress notification keep working after you unlock your phone. PrintCtrl has no analytics or tracking.")
     } else {
-        t("PrintCtrl has no analytics or tracking. It only talks to your own Bambuddy and Spoolman servers.")
+        t("PrintCtrl has no analytics or tracking. It only talks to your own Bambuddy and Spoolman servers. With push through ntfy on, it also connects to the ntfy server you chose.")
     };
     let g = Group::new(Some(t("Privacy and security"))).with_footer(footer);
     let w = win.clone();

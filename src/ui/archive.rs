@@ -1101,7 +1101,7 @@ pub fn open_detail(win: &Window, id: i64) {
                 let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
                 texts.set_valign(gtk::Align::Center);
                 texts.set_hexpand(true);
-                texts.append(&gtk::Label::builder().label(a.name()).xalign(0.0).wrap(true).css_classes(["title-3"]).build());
+                texts.append(&gtk::Label::builder().label(a.name()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-3"]).build());
                 texts.append(&gtk::Label::builder().label(o.label()).xalign(0.0).css_classes(["heading", o.class()]).build());
                 if let Some(fr) = a.failure_reason.clone().filter(|x| !x.trim().is_empty()) {
                     texts.append(&widgets::text(&fr, &["dim-label", "caption"]));

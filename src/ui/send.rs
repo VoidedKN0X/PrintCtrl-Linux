@@ -159,7 +159,7 @@ impl Form {
         let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
         texts.set_valign(gtk::Align::Center);
         texts.set_hexpand(true);
-        texts.append(&gtk::Label::builder().label(&self.name).xalign(0.0).wrap(true).css_classes(["title-4"]).build());
+        texts.append(&gtk::Label::builder().label(&self.name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-4"]).build());
         if let Some(pl) = plates.plates.iter().find(|p| Some(p.index) == plate) {
             let mut meta = vec![];
             if let Some(s) = pl.print_time_seconds {
@@ -424,7 +424,7 @@ fn slice_form(win: &Window, api: &Api, file: i64, name: &str, thumb: Option<url:
     head.append(&o);
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
     texts.set_valign(gtk::Align::Center);
-    texts.append(&gtk::Label::builder().label(name).xalign(0.0).wrap(true).css_classes(["title-4"]).build());
+    texts.append(&gtk::Label::builder().label(name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-4"]).build());
     texts.append(&gtk::Label::builder().label(t("Needs slicing")).xalign(0.0).wrap(true).css_classes(["warning-text", "caption"]).build());
     head.append(&texts);
     body.append(&head);

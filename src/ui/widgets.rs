@@ -339,8 +339,8 @@ pub fn button_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, on: i
 /// A row with a value on the right (details tables).
 pub fn value_row(title: &str, value: &str) -> adw::ActionRow {
     let r = adw::ActionRow::builder().title(glib::markup_escape_text(title)).build();
-    // Large text: the value below its name, or both break letter by letter.
-    if large_text() {
+    // Large text or a long value: the value below its name, or both break letter by letter.
+    if large_text() || value.chars().count() > 40 {
         r.set_subtitle(&glib::markup_escape_text(value));
         r.set_subtitle_selectable(true);
         return r;

@@ -50,7 +50,7 @@ fn row(win: &Window, s: &InventorySpool, low_stock: u32) -> gtk::Widget {
     b.append(&widgets::swatch(&s.colors(), 44, 14.0, false));
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
     texts.set_hexpand(true);
-    texts.append(&gtk::Label::builder().label(spool_name(s)).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
+    texts.append(&gtk::Label::builder().label(spool_name(s)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
     let left = s.remaining();
     let mut meta = vec![];
     if !s.material.trim().is_empty() {
