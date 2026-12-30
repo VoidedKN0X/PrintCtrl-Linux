@@ -4,6 +4,12 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.32 (2026-12-30)
+
+**"Couldn't load this" after the keyring's password prompt was closed:** "Retry" didn't bring the prompt back, so the archive, the library, its trash, a printer's SD card and a spool stayed empty until the app was started again. "Retry" now asks for the password again, and the page loads by itself as soon as it's given. (Seen on a PC with the phone's system.)
+
+Tested on a PC with the phone's system and made-up Bambuddy and Spoolman servers: the prompt refused, "Retry", then answered, on each of those pages; every page, light and dark, in normal and in very large text, in English, German and French, upright and on its side; the keyring shut, refused, and opened later, with and without a PIN; the PIN page with a keyboard and by touch, "Forgot PIN?" refused and agreed to; 400 starts, half of them locked. On a Fairphone 6, also with the made-up servers: the update from 1.0.31 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: a real printer, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.31 (2026-12-30)
 
 **Turning the app lock off:** a login that was renewed at that very moment could be saved in the locked form and be lost, so the app asked to sign in again. What is saved while the lock goes off now stays readable, and if the lock stays on after all, everything is locked up again. (Seen in ProxCtrl on a PC with the phone's system; PrintCtrl worked the same way, but it wasn't seen there.)
