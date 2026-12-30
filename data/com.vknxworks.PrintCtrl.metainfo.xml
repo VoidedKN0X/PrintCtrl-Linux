@@ -86,6 +86,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.29" date="2026-12-30">
+      <description>
+        <p>In French with very large text. What's left on the spool and the printer it's in go on in the next line now, headings such as "Usage history" are whole, and the icon and word of the round buttons stand in the middle.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.29</url>
+    </release>
     <release version="1.0.28" date="2026-12-29">
       <description>
         <p>A long name without spaces, of a printer, a print or a spool, made some pages wider than the screen in normal or very large text. Such names now go on in the next line, and a long value stands under its name. The temperature graph waits for half a minute of values before it draws a line.</p>

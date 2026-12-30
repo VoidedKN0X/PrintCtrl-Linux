@@ -4,6 +4,16 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.29 (2026-12-30)
+
+**Fixed: a spool's page was wider than the screen** in French with very large text. What's left on the spool and the printer it's in go on in the next line now, headings such as "Usage history" are whole, and the icon and word of the round buttons stand in the middle.
+
+**A picked JPEG XL picture is named as such:** for a QR code or a photo of a print, PrintCtrl says that it can't show JPEG XL pictures. Pictures with far too many pixels are refused before they're opened.
+
+**The lock page on its side.** It starts at its top and goes back there after a wrong PIN, so "Wrong PIN" is in sight.
+
+Tested on a PC with the phone's system and a made-up Bambuddy and Spoolman: 24 pages in German and French in very large text, the spool page with long names too; the PIN page with a keyboard and by touch, upright and on its side, "Forgot PIN?" refused and agreed to; damaged pictures from the server; 400 starts, half of them locked. On a Fairphone 6, with the same made-up servers: the update from 1.0.28 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, the spool page, five starts while locked. Not tried: a real printer or server, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.28 (2026-12-30)
 
 **Fixed: long names stay on the screen.** A long name without spaces, of a printer, a print or a spool, made some pages wider than the screen in normal or very large text. Such names now go on in the next line, and a long value stands under its name. The temperature graph waits for half a minute of values before it draws a line.
