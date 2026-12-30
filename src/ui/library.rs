@@ -39,6 +39,7 @@ pub fn open_web_link(win: &Window, link: &str) {
 pub fn link_dialog(win: &Window, current: &str, permission: &'static str, save: Rc<dyn Fn(String) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), ApiError>> + Send>>>, on_saved: Rc<dyn Fn()>) {
     let d = adw::AlertDialog::new(Some(t("Your link")), Some(t("A link to where the model came from, such as its page on Printables. Leave it empty to clear it.")));
     let entry = adw::EntryRow::builder().title(t("Link")).text(current).build();
+    crate::ui::hint::fits(&entry);
     entry.set_input_purpose(gtk::InputPurpose::Url);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     list.append(&entry);
@@ -440,6 +441,7 @@ pub async fn upload_path(path: std::path::PathBuf, folder: Option<i64>) -> anyho
 pub fn open(win: &Window) {
     let body = widgets::column();
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search the library")).margin_start(20).margin_end(20).margin_top(6).margin_bottom(6).build();
+    crate::ui::hint::fits(&search);
     body.append(&search);
     let uploading = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     uploading.set_margin_start(18);

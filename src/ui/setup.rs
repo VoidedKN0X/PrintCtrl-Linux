@@ -98,6 +98,7 @@ pub fn open(win: &Window, kind: Kind) {
 
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let address = adw::EntryRow::builder().title(t("Server address")).text(existing.as_ref().and_then(|s| s.addresses.first().cloned()).unwrap_or_default()).build();
+    crate::ui::hint::fits(&address);
     address.set_input_purpose(gtk::InputPurpose::Url);
     list.append(&address);
     body.append(&list);
@@ -107,6 +108,7 @@ pub fn open(win: &Window, kind: Kind) {
     body.append(&warn1);
     let list2 = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let second = adw::EntryRow::builder().title(t("Second address (optional)")).text(existing.as_ref().and_then(|s| s.addresses.get(1).cloned()).unwrap_or_default()).build();
+    crate::ui::hint::fits(&second);
     second.set_input_purpose(gtk::InputPurpose::Url);
     list2.append(&second);
     body.append(&list2);
@@ -115,8 +117,11 @@ pub fn open(win: &Window, kind: Kind) {
     body.append(&widgets::text(t("For example your home address first and the one you use away from home second. PrintCtrl starts on the first address and never switches by itself: pick the one to use on the You page (tap your profile picture) under Address in use, and it stays on that address until you change it."), &["dim-label", "caption"]));
 
     let key = adw::PasswordEntryRow::builder().title(t("API key")).build();
+    crate::ui::hint::fits(&key);
     let username = adw::EntryRow::builder().title(t("Username (optional)")).text(existing.as_ref().map(|s| s.username.clone()).unwrap_or_default()).build();
+    crate::ui::hint::fits(&username);
     let password = adw::PasswordEntryRow::builder().title(t("Password (optional)")).build();
+    crate::ui::hint::fits(&password);
     let secrets = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     if bambuddy {
         secrets.append(&key);

@@ -270,6 +270,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
     body.append(&label);
     body.append(&widgets::tab_title(t("Spools")));
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search spools")).margin_start(20).margin_end(20).margin_bottom(4).build();
+    crate::ui::hint::fits(&search);
     body.append(&search);
     let chips = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     chips.add_css_class("filter-chips");
@@ -511,6 +512,7 @@ fn weigh_dialog(win: &Window, s: &Spool, done: Rc<dyn Fn()>) {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let e = adw::EntryRow::builder().title(t("Weight on the scale")).build();
+    crate::ui::hint::fits(&e);
     e.set_input_purpose(gtk::InputPurpose::Number);
     e.add_suffix(&gtk::Label::new(Some("g")));
     list.append(&e);
@@ -559,6 +561,7 @@ fn adjust_dialog(win: &Window, id: i64, done: Rc<dyn Fn()>) {
     let give_back = Rc::new(Cell::new(false));
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let e = adw::EntryRow::builder().title(t("Amount")).build();
+    crate::ui::hint::fits(&e);
     e.set_input_purpose(gtk::InputPurpose::Number);
     e.add_suffix(&gtk::Label::new(Some("g")));
     list.append(&e);
@@ -606,8 +609,11 @@ fn edit_dialog(win: &Window, s: &Spool, done: Rc<dyn Fn()>) {
     body.set_margin_bottom(18);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let loc = adw::EntryRow::builder().title(t("Location")).text(s.location.clone().unwrap_or_default()).build();
+    crate::ui::hint::fits(&loc);
     let lot = adw::EntryRow::builder().title(t("Lot number")).text(s.lot_nr.clone().unwrap_or_default()).build();
+    crate::ui::hint::fits(&lot);
     let comment = adw::EntryRow::builder().title(t("Comment")).text(s.comment.clone().unwrap_or_default()).build();
+    crate::ui::hint::fits(&comment);
     list.append(&loc);
     list.append(&lot);
     list.append(&comment);
@@ -878,6 +884,7 @@ pub fn open_add(win: &Window) {
     // My filaments.
     {
         let search = gtk::SearchEntry::builder().placeholder_text(t("Filter filaments")).margin_start(12).margin_end(12).margin_bottom(6).build();
+        crate::ui::hint::fits(&search);
         mine.append(&search);
         let g = Group::new(None);
         mine.append(&g.root);
@@ -921,9 +928,10 @@ pub fn open_add(win: &Window) {
     }
     // SpoolmanDB.
     {
-        let search = gtk::SearchEntry::builder().placeholder_text(t("Search, e.g. \"Bambu PLA Basic black\"")).margin_start(12).margin_end(12).margin_bottom(6).build();
+        let search = gtk::SearchEntry::builder().placeholder_text(t("Brand, material, colour")).margin_start(12).margin_end(12).margin_bottom(6).build();
+        crate::ui::hint::fits(&search);
         catalogue.append(&search);
-        let help = widgets::text(t("SpoolmanDB is a shared list of commercial filaments. Picking one adds it to your Spoolman."), &["dim-label", "caption"]);
+        let help = widgets::text(&format!("{} {}", t("For example \"Bambu PLA Basic black\"."), t("SpoolmanDB is a shared list of commercial filaments. Picking one adds it to your Spoolman.")), &["dim-label", "caption"]);
         help.set_margin_start(18);
         help.set_margin_end(18);
         catalogue.append(&help);
@@ -975,13 +983,21 @@ pub fn open_add(win: &Window) {
     {
         let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_start(12).margin_end(12).build();
         let vendor = adw::EntryRow::builder().title(t("Vendor")).build();
+        crate::ui::hint::fits(&vendor);
         let name = adw::EntryRow::builder().title(t("Name")).build();
+        crate::ui::hint::fits(&name);
         let material = adw::EntryRow::builder().title(t("Material")).text("PLA").build();
+        crate::ui::hint::fits(&material);
         let color = adw::EntryRow::builder().title(t("Colour (hex)")).build();
+        crate::ui::hint::fits(&color);
         let weight = adw::EntryRow::builder().title(t("Filament weight")).text("1000").build();
+        crate::ui::hint::fits(&weight);
         let spool_w = adw::EntryRow::builder().title(t("Empty spool")).build();
+        crate::ui::hint::fits(&spool_w);
         let density = adw::EntryRow::builder().title(t("Density")).text("1.24").build();
+        crate::ui::hint::fits(&density);
         let diameter = adw::EntryRow::builder().title(t("Diameter")).text("1.75").build();
+        crate::ui::hint::fits(&diameter);
         for (e, suffix) in [(&weight, "g"), (&spool_w, "g"), (&density, "g/cm³"), (&diameter, "mm")] {
             e.add_suffix(&gtk::Label::new(Some(suffix)));
         }
@@ -1083,11 +1099,15 @@ fn spool_form(win: &Window, body: &gtk::Box, page: &adw::NavigationPage, fl: Fil
     body.append(&head);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_start(12).margin_end(12).margin_top(12).build();
     let initial = adw::EntryRow::builder().title(t("Filament weight")).text(fl.weight.map(|x| (x as i64).to_string()).unwrap_or_default()).build();
+    crate::ui::hint::fits(&initial);
     initial.add_suffix(&gtk::Label::new(Some("g")));
     let remaining = adw::EntryRow::builder().title(t("Left on it (optional)")).build();
+    crate::ui::hint::fits(&remaining);
     remaining.add_suffix(&gtk::Label::new(Some("g")));
     let location = adw::EntryRow::builder().title(t("Location")).build();
+    crate::ui::hint::fits(&location);
     let lot = adw::EntryRow::builder().title(t("Lot number")).build();
+    crate::ui::hint::fits(&lot);
     for e in [&initial, &remaining, &location, &lot] {
         list.append(e);
     }
@@ -1162,6 +1182,7 @@ pub fn open_filaments(win: &Window) {
     stack.add_named(&fils, Some("filaments"));
     stack.add_named(&vends, Some("vendors"));
     let search = gtk::SearchEntry::builder().placeholder_text(t("Filter filaments")).margin_start(12).margin_end(12).margin_bottom(6).build();
+    crate::ui::hint::fits(&search);
     fils.append(&search);
     let fg = Group::new(None);
     fils.append(&fg.root);

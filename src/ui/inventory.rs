@@ -89,6 +89,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
     body.append(&label);
     body.append(&widgets::tab_title(t("Spools")));
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search spools")).margin_start(20).margin_end(20).margin_bottom(4).build();
+    crate::ui::hint::fits(&search);
     body.append(&search);
     let chips = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     chips.add_css_class("filter-chips");
@@ -247,6 +248,7 @@ fn number_dialog(win: &Window, title: &str, body: &str, field: &str, initial: &s
     let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let e = adw::EntryRow::builder().title(field).text(initial).build();
+    crate::ui::hint::fits(&e);
     e.set_input_purpose(gtk::InputPurpose::Number);
     e.add_suffix(&gtk::Label::new(Some("g")));
     list.append(&e);
@@ -553,12 +555,19 @@ fn edit_dialog(win: &Window, s: &InventorySpool, via: bool, reload: Rc<dyn Fn()>
     body.set_margin_bottom(18);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let brand = adw::EntryRow::builder().title(t("Brand")).text(s.brand.clone().unwrap_or_default()).build();
+    crate::ui::hint::fits(&brand);
     let material = adw::EntryRow::builder().title(t("Material")).text(&s.material).build();
+    crate::ui::hint::fits(&material);
     let subtype = adw::EntryRow::builder().title(t("Type")).text(s.subtype.clone().unwrap_or_default()).build();
+    crate::ui::hint::fits(&subtype);
     let color = adw::EntryRow::builder().title(t("Colour name")).text(s.color_name.clone().unwrap_or_default()).build();
+    crate::ui::hint::fits(&color);
     let location = adw::EntryRow::builder().title(t("Location")).text(s.storage_location.clone().unwrap_or_default()).build();
+    crate::ui::hint::fits(&location);
     let cost = adw::EntryRow::builder().title(t("Price per kg")).text(s.cost_per_kg.map(|c| format!("{c:.2}")).unwrap_or_default()).build();
+    crate::ui::hint::fits(&cost);
     let note = adw::EntryRow::builder().title(t("Note")).text(s.note.clone().unwrap_or_default()).build();
+    crate::ui::hint::fits(&note);
     for e in [&brand, &material, &subtype, &color, &location, &cost, &note] {
         list.append(e);
     }
@@ -675,19 +684,30 @@ pub fn open_add(win: &Window) {
     let body = widgets::column();
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_start(12).margin_end(12).margin_top(8).build();
     let brand = adw::EntryRow::builder().title(t("Brand")).build();
+    crate::ui::hint::fits(&brand);
     let material = adw::EntryRow::builder().title(t("Material")).build();
+    crate::ui::hint::fits(&material);
     let subtype = adw::EntryRow::builder().title(t("Type")).build();
+    crate::ui::hint::fits(&subtype);
     let color_name = adw::EntryRow::builder().title(t("Colour name")).build();
+    crate::ui::hint::fits(&color_name);
     let hex = adw::EntryRow::builder().title(t("Colour (hex)")).build();
+    crate::ui::hint::fits(&hex);
     let swatch_holder = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     swatch_holder.set_valign(gtk::Align::Center);
     hex.add_suffix(&swatch_holder);
     let full = adw::EntryRow::builder().title(t("Filament on a full spool")).text("1000").build();
+    crate::ui::hint::fits(&full);
     let core = adw::EntryRow::builder().title(t("Empty spool")).text("250").build();
+    crate::ui::hint::fits(&core);
     let remaining = adw::EntryRow::builder().title(t("Filament left")).build();
+    crate::ui::hint::fits(&remaining);
     let cost = adw::EntryRow::builder().title(t("Price per kg")).build();
+    crate::ui::hint::fits(&cost);
     let location = adw::EntryRow::builder().title(t("Location")).build();
+    crate::ui::hint::fits(&location);
     let note = adw::EntryRow::builder().title(t("Note")).build();
+    crate::ui::hint::fits(&note);
     for (e, suffix) in [(&full, "g"), (&core, "g"), (&remaining, "g")] {
         e.add_suffix(&gtk::Label::new(Some(suffix)));
     }

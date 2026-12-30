@@ -615,6 +615,7 @@ fn temps(pg: &Rc<Page>, s: &PrinterStatus, b: &gtk::Box) {
 fn set_target(win: &Window, id: i64, nozzle: bool, current: Option<f64>, max: i64) {
     let d = adw::AlertDialog::new(Some(if nozzle { t("Nozzle target") } else { t("Bed target") }), Some(&f("Between 0 and {a0} °C. 0 turns the heater off.", &[("a0", &max)])));
     let entry = adw::EntryRow::builder().title(t("Target")).text(current.filter(|c| *c > 0.0).map(|c| (c.round() as i64).to_string()).unwrap_or_default()).build();
+    crate::ui::hint::fits(&entry);
     entry.set_input_purpose(gtk::InputPurpose::Digits);
     entry.add_suffix(&gtk::Label::new(Some("°C")));
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
@@ -843,6 +844,7 @@ fn pick_spool(pg: &Rc<Page>, ams: i64, slot: i64, slot_title: &str, material: Op
     body.set_margin_end(12);
     body.set_margin_bottom(18);
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search spools")).build();
+    crate::ui::hint::fits(&search);
     body.append(&search);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     body.append(&list);

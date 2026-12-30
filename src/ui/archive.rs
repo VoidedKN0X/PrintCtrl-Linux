@@ -237,6 +237,7 @@ impl History {
 fn history(win: &Window) -> (gtk::Widget, Rc<History>) {
     let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search prints")).margin_start(20).margin_end(20).margin_top(4).margin_bottom(4).build();
+    crate::ui::hint::fits(&search);
     body.append(&search);
     let chips_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     chips_box.add_css_class("filter-chips");
@@ -633,6 +634,7 @@ fn edit_dialog(win: &Window, a: &Archive, on_saved: Rc<dyn Fn()>) {
     body.append(&tag_box);
     let add_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     let entry = gtk::Entry::builder().placeholder_text(t("Add a tag")).hexpand(true).build();
+    crate::ui::hint::fits(&entry);
     add_row.append(&entry);
     let add_btn = widgets::flat_icon("list-add-symbolic", t("Add a tag"), || {});
     add_row.append(&add_btn);
@@ -866,6 +868,7 @@ fn result_group(win: &Window, api: &Api, a: &Archive, reload: Rc<dyn Fn()>) -> g
             body.set_margin_bottom(18);
             let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
             let reason = adw::EntryRow::builder().title(t("What went wrong (optional)")).text(a2.failure_reason.clone().unwrap_or_default()).build();
+            crate::ui::hint::fits(&reason);
             list.append(&reason);
             body.append(&list);
             body.append(&widgets::label(t("Notes")));

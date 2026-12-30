@@ -345,7 +345,7 @@ pub fn row(title: &str, subtitle: Option<&str>, icon: Option<&str>) -> adw::Acti
     if let Some(s) = subtitle.filter(|s| !s.is_empty()) {
         r.set_subtitle(&glib::markup_escape_text(s));
     }
-    r.set_subtitle_lines(4);
+    r.set_subtitle_lines(6);
     prefix_icon(&r, icon);
     r
 }
@@ -424,7 +424,9 @@ pub fn choice_row<T: Clone + PartialEq + 'static>(win: &Window, title: &str, ico
 
 /// A text entry row.
 pub fn entry_row(title: &str, text: &str) -> adw::EntryRow {
-    adw::EntryRow::builder().title(title).text(text).build()
+    let e = adw::EntryRow::builder().title(title).text(text).build();
+    crate::ui::hint::fits(&e);
+    e
 }
 
 // ---------------------------------------------------------------- dialogs
@@ -976,6 +978,7 @@ pub fn sheet(title: &str, child: &impl IsA<gtk::Widget>) -> adw::Dialog {
 pub fn ask_text(win: &Window, title: &str, body: Option<&str>, label: &str, initial: &str, confirm_label: &str, allow_empty: bool, on: impl Fn(String) + 'static) {
     let d = adw::AlertDialog::new(Some(title), body);
     let entry = adw::EntryRow::builder().title(label).text(initial).build();
+    crate::ui::hint::fits(&entry);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     list.append(&entry);
     d.set_extra_child(Some(&list));

@@ -805,25 +805,21 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                                 wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
                                 return;
                             }
-                            match servers::unseal_all() {
-                                Ok(()) => {
-                                    busy.set(true);
-                                    let off = off_thread(move || lock::disable_since(at)).await;
-                                    busy.set(false);
-                                    // The app locked meanwhile: it stays locked (what was unsealed for this is sealed
-                                    // again by unlocking), or the lock is gone and so is its page.
-                                    if cover::shown(win.widget()) {
-                                        if !off {
-                                            return;
-                                        }
-                                        unlocked(&win);
-                                    }
-                                    if !off {
-                                        // Still on: sealed with the PIN again, as before.
-                                        let _ = servers::reseal_all();
-                                        wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
-                                        return;
-                                    }
+                            busy.set(true);
+                            let off = rt::run(async move { tokio::task::spawn_blocking(move || servers::without_lock(|| lock::disable_since(at))).await.unwrap_or(Ok(false)) }).await;
+                            busy.set(false);
+                            // The app locked meanwhile: it stays locked (what was unsealed for this is sealed
+                            // again by unlocking), or the lock is gone and so is its page.
+                            if cover::shown(win.widget()) {
+                                if !matches!(off, Ok(true)) {
+                                    return;
+                                }
+                                unlocked(&win);
+                            }
+                            match off {
+                                // (Sealed with the PIN again, as before.)
+                                Ok(false) => wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again.")),
+                                Ok(true) => {
                                     win.pop();
                                     done();
                                 }
