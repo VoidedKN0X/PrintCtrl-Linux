@@ -452,8 +452,8 @@ fn bar_row(label: &str, value: &str, fraction: f64) -> gtk::Box {
     b.set_margin_end(16);
     b.set_margin_top(6);
     b.set_margin_bottom(6);
-    let h = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    h.append(&gtk::Label::builder().label(label).xalign(0.0).hexpand(true).build());
+    let h = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    h.append(&gtk::Label::builder().label(label).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).build());
     h.append(&gtk::Label::builder().label(value).css_classes(["data"]).build());
     b.append(&h);
     b.append(&widgets::progress(fraction, "accent"));
@@ -490,13 +490,13 @@ fn tiles(s: &ArchiveStats, cur: Option<&str>) -> gtk::Grid {
 
 fn week_bars(weeks: &[(i64, i64)]) -> gtk::Widget {
     let max = weeks.iter().map(|w| w.1).max().unwrap_or(1).max(1);
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, if widgets::large_text() { 2 } else { 4 });
     row.set_homogeneous(true);
     row.add_css_class("ctrl-card");
     row.add_css_class("card-margin");
-    // Eight of them stand side by side: their texts grow to 1.25 times at most.
+    // Eight of them stand side by side: their texts grow to 1.1 times at most ("Sept." in a window 360 px wide).
     let small = gtk::pango::AttrList::new();
-    small.insert(gtk::pango::AttrFloat::new_scale((1.25 / widgets::text_scale()).min(1.0)));
+    small.insert(gtk::pango::AttrFloat::new_scale((1.1 / widgets::text_scale()).min(1.0)));
     for (start, count) in weeks {
         let col = gtk::Box::new(gtk::Orientation::Vertical, 4);
         col.set_valign(gtk::Align::End);
