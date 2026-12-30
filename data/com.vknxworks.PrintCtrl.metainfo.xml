@@ -86,6 +86,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.31" date="2026-12-30">
+      <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.31</url>
+    </release>
     <release version="1.0.30" date="2026-12-30">
       <description>
         <p>If your phone's keyring still waits for its password when you type your PIN, the lock page now says "Waiting for the keyring" and PrintCtrl opens by itself as soon as the password is given. Before, it gave up after 15 seconds and you had to type the PIN again.</p>

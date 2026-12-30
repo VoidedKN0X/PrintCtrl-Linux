@@ -4,6 +4,16 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.31 (2026-12-30)
+
+**Turning the app lock off:** a login that was renewed at that very moment could be saved in the locked form and be lost, so the app asked to sign in again. What is saved while the lock goes off now stays readable, and if the lock stays on after all, everything is locked up again. (Seen in ProxCtrl on a PC with the phone's system; PrintCtrl worked the same way, but it wasn't seen there.)
+
+**Very large text:** the hints in empty fields get smaller letters instead of being cut off, and the long one for searching in SpoolmanDB is shorter, with its example in a line under the field. In the trash the whole line is shown, with the day the file is deleted for good.
+
+**German:** dates are written with their dot ("29. Dez. 2026").
+
+Tested on a PC with the phone's system and made-up Bambuddy and Spoolman servers: every page, light and dark, in normal and in very large text, in English, German and French, upright and on its side, and with very long names; a login renewed while the app lock was being turned off, and with the lock staying on; the keyring shut, refused, and opened later, with and without a PIN, and with the newer keyring service oo7, new and moved over; the PIN page with a keyboard and by touch, "Forgot PIN?" refused and agreed to; 400 starts, half of them locked. On a Fairphone 6, also with the made-up servers: the update from 1.0.30 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: a real printer, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.30 (2026-12-30)
 
 **Fixed: a keyring that answers late.** If your phone's keyring still waits for its password when you type your PIN, the lock page now says "Waiting for the keyring" and PrintCtrl opens by itself as soon as the password is given. Before, it gave up after 15 seconds and you had to type the PIN again.
