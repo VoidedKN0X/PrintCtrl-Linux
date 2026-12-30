@@ -68,7 +68,7 @@ pub enum ApiError {
     /// The server isn't set up.
     NotConnected(Kind),
     /// A sign-in is saved, but part of it can't be opened any more (damaged, or its key is gone). Nothing is sent without it.
-    LoginGone,
+    LoginGone(Kind),
     /// Text meant for people, shown as is.
     Message(String),
 }
@@ -134,7 +134,7 @@ impl ApiError {
             ApiError::SentOn(said) => said.clone(),
             ApiError::Locked => t("PrintCtrl is locked. Unlock it and try again.").to_string(),
             ApiError::NoKey => t("This phone's keyring doesn't answer, so the saved sign-in can't be read now. Try again in a moment.").to_string(),
-            ApiError::LoginGone => t("The saved sign-in for this server can't be read any more. Enter it again on the You page (tap your profile picture) under Servers.").to_string(),
+            ApiError::LoginGone(_) => t("The saved sign-in for this server can't be read any more. Enter it again on the You page (tap your profile picture) under Servers.").to_string(),
             ApiError::NotConnected(Kind::Bambuddy) => t("Bambuddy isn't connected.").to_string(),
             ApiError::NotConnected(Kind::Spoolman) => t("Spoolman isn't connected.").to_string(),
             ApiError::Message(m) => m.clone(),
@@ -312,7 +312,7 @@ pub fn missing(kind: Kind) -> ApiError {
     } else if servers::shut(kind, &servers::secrets(kind)) {
         ApiError::Locked
     } else if servers::incomplete(kind, &servers::secrets(kind)) {
-        ApiError::LoginGone
+        ApiError::LoginGone(kind)
     } else {
         ApiError::NotConnected(kind)
     }

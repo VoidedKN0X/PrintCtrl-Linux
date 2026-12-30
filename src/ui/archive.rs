@@ -95,14 +95,15 @@ fn archive_row(win: &Window, api: &Api, a: &Archive, printers: &HashMap<i64, Str
     if a.is_favorite {
         title.append(&gtk::Image::builder().icon_name("starred-symbolic").css_classes(["warning-text"]).build());
     }
-    title.append(&gtk::Label::builder().label(a.name()).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
+    title.append(&gtk::Label::builder().label(a.name()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
     texts.append(&title);
     let o2 = Outcome::of(&a.status);
-    let tag_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    // (Large text left the tags beside the state one letter: they get a line of their own.)
+    let tag_row = if widgets::large_text() { gtk::Box::new(gtk::Orientation::Vertical, 3) } else { gtk::Box::new(gtk::Orientation::Horizontal, 8) };
     tag_row.append(&widgets::status_tag(o2.label(), o2.class()));
     let tags = parse_tags(a.tags.as_deref());
     if !tags.is_empty() {
-        tag_row.append(&gtk::Label::builder().label(tags.join(" · ")).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
+        tag_row.append(&gtk::Label::builder().label(tags.join(" · ")).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
     }
     texts.append(&tag_row);
     let mut meta = vec![];

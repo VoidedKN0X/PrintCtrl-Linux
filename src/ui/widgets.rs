@@ -145,6 +145,37 @@ pub fn back_bar(title: &str) -> adw::HeaderBar {
     hb
 }
 
+/// Smaller letters when the widest word of `l` is wider than `room`.
+pub fn word_fits(l: &gtk::Label, room: i32) {
+    l.set_attributes(None);
+    l.set_wrap_mode(gtk::pango::WrapMode::Word);
+    let mut scale = 1.0;
+    for _ in 0..3 {
+        let word = l.measure(gtk::Orientation::Horizontal, -1).0;
+        if word <= room || room <= 0 {
+            break;
+        }
+        scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.65);
+        let small = gtk::pango::AttrList::new();
+        small.insert(gtk::pango::AttrFloat::new_scale(scale));
+        l.set_attributes(Some(&small));
+    }
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+}
+
+/// The name in the tab bar's pill: smaller letters when the bar, with the icons beside it, would be wider than the window.
+pub fn tab_fits(bar: &gtk::Box, name: &gtk::Label) {
+    let bar = bar.downgrade();
+    crate::ui::fit::when_sized(name, move |l, width| {
+        let Some(bar) = bar.upgrade() else { return };
+        l.set_attributes(None);
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        let wide = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).0;
+        word_fits(l, width - 16 - (wide(bar.upcast_ref()) - wide(l.upcast_ref())));
+        l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    });
+}
+
 /// A title that needs more than two lines beside the bar's buttons gets a little smaller, and else ends in "…":
 /// the bar gives it the width two lines need, even when that runs off the screen.
 fn fit_title(hb: &adw::HeaderBar, tl: &gtk::Label) {
@@ -525,8 +556,17 @@ pub fn loading() -> gtk::Widget {
     s.upcast()
 }
 
-/// "Couldn't load this" with the reason and a Retry button.
+/// "Couldn't load this" with the reason and a Retry button. For a login that is gone from this phone only signing in
+/// again helps: then the button opens the server's page, with its address filled in.
 pub fn error_view(err: &anyhow::Error, retry: impl Fn() + 'static) -> adw::StatusPage {
+    if let Some(crate::api::ApiError::LoginGone(kind)) = err.downcast_ref() {
+        let kind = *kind;
+        return empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), Some(&crate::ui::util::humanize(err)), t("Sign in again"), move || {
+            if let Some(w) = crate::ui::window::Window::current() {
+                crate::ui::setup::open(&w, kind);
+            }
+        });
+    }
     empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), Some(&crate::ui::util::humanize(err)), t("Retry"), retry)
 }
 

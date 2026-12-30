@@ -167,7 +167,7 @@ fn start() {
         STATE.with(|s| {
             let mut s = s.borrow_mut();
             // (Said on the page, not waited for. Behind the lock nothing is.)
-            s.loaded = none || matches!(why, Some(ApiError::NoKey | ApiError::LoginGone));
+            s.loaded = none || matches!(why, Some(ApiError::NoKey | ApiError::LoginGone(_)));
             s.live = false;
             s.error = why;
         });

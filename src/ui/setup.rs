@@ -312,7 +312,7 @@ fn attempt(c: &Rc<Ctx>) {
     let has = |f: fn(&Server) -> bool| c.existing.as_ref().is_some_and(f);
     if (key.is_empty() && has(|s| s.has_key)) || (pass.is_empty() && !user.is_empty() && has(|s| s.has_password)) {
         show_error(c, &match crate::api::missing(c.kind) {
-            ApiError::LoginGone => t(GONE).to_string(),
+            ApiError::LoginGone(_) => t(GONE).to_string(),
             e => message(&e),
         });
         return;

@@ -191,7 +191,7 @@ pub fn card(win: &Window, p: &LivePrinter) -> gtk::Widget {
             let head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
             let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
             texts.set_hexpand(true);
-            texts.append(&gtk::Label::builder().label(p.name()).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["card-title"]).build());
+            texts.append(&gtk::Label::builder().label(p.name()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["card-title"]).build());
             if let Some(m) = &p.printer.model {
                 texts.append(&gtk::Label::builder().label(m).xalign(0.0).css_classes(["data"]).build());
             }
@@ -274,7 +274,7 @@ pub fn tab(win: &Window, _header: &adw::HeaderBar) -> gtk::Widget {
             sig.replace(new_sig);
             widgets::clear_box(&list);
             cards.borrow_mut().clear();
-            if s.loaded && s.error.as_ref().is_some_and(|e| !matches!(e, crate::api::ApiError::NoKey | crate::api::ApiError::LoginGone)) {
+            if s.loaded && s.error.as_ref().is_some_and(|e| !matches!(e, crate::api::ApiError::NoKey | crate::api::ApiError::LoginGone(_))) {
                 if let Some(bar) = crate::ui::you::switch_address_bar(Kind::Bambuddy) {
                     list.append(&bar);
                 }

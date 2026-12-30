@@ -87,7 +87,7 @@ fn project_card(win: &Window, p: &ProjectBrief) -> gtk::Widget {
     texts.set_hexpand(true);
     let title = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     title.append(&color_dot(p.color.as_deref()));
-    title.append(&gtk::Label::builder().label(&p.name).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
+    title.append(&gtk::Label::builder().label(&p.name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["job-title"]).build());
     texts.append(&title);
     if let Some(d) = p.description.clone().filter(|d| !d.trim().is_empty()) {
         texts.append(&gtk::Label::builder().label(d).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());

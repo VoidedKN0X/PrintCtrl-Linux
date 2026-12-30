@@ -303,6 +303,13 @@ fn after_change() {
 
 /// Saves `server` for `kind`. `secrets` None keeps the saved ones; empty fields clear them.
 pub fn save(kind: Kind, mut server: Server, secrets: Option<&Secrets>) -> anyhow::Result<()> {
+    if secrets.is_some_and(|s| !(s.api_key.is_empty() && s.password.is_empty())) {
+        // (The key is asked for before the file is held: nobody waits for it behind the keyring's question.)
+        super::guard::ask_again();
+        if keys::get(keys::CREDENTIALS, true).is_none() {
+            return Err(crate::ui::util::Message(t("Couldn't open the keyring to keep your logins safe.").into()).into());
+        }
+    }
     {
         let _g = FILE_LOCK.lock();
         let mut f = read_file();
@@ -369,21 +376,24 @@ pub fn set_active(kind: Kind, index: usize) -> anyhow::Result<()> {
 /// Stores every secret again, sealed with the app lock or not, as [seal_policy] says. Only while
 /// unlocked (or nothing is sealed), so every secret can be read first.
 pub fn reseal_all() -> anyhow::Result<()> {
-    reseal(seal_policy())
+    reseal(seal_policy)
 }
 
 /// Like [reseal_all] but never sealing (turning the lock off).
 pub fn unseal_all() -> anyhow::Result<()> {
-    reseal(false)
+    reseal(|| false)
 }
 
-fn reseal(seal: bool) -> anyhow::Result<()> {
-    let _g = FILE_LOCK.lock();
-    let mut f = read_file();
+fn reseal(seal: fn() -> bool) -> anyhow::Result<()> {
     // What the keyring can't open now reads as empty: never written back like that, nor taken for unsealed.
+    // (Asked before the file is held: nobody waits for it behind the keyring's question.)
     if keys::find(keys::CREDENTIALS, false).is_err() {
         return Err(crate::ui::util::Message(t("Couldn't open the keyring to keep your logins safe.").into()).into());
     }
+    let _g = FILE_LOCK.lock();
+    // (Asked now, not before the wait: of two changes in a row the last one counts.)
+    let seal = seal();
+    let mut f = read_file();
     if lock::enabled() && !lock::is_open() && has_sealed(&f) {
         return Err(Locked.into());
     }
@@ -440,6 +450,22 @@ mod tests {
         assert!(read(&f).api_key.is_empty() && reads_empty(f.bambuddy.as_ref().unwrap(), &read(&f)));
         // Without a login (a Spoolman with none) there is nothing to miss.
         assert!(!reads_empty(&Stored::default(), &Secrets::default()));
+    }
+
+    #[test]
+    fn a_keyring_that_refuses_leaves_the_file_as_it_is() {
+        let _one = lock::ONE.lock().unwrap_or_else(|e| e.into_inner());
+        keys::forget(keys::CREDENTIALS);
+        // (There is no keyring where the tests run.)
+        assert!(keys::find(keys::CREDENTIALS, false).is_err());
+        let was = b"{\"bambuddy\":{\"server\":{},\"apiKey\":\"c2VhbGVk\",\"password\":\"\"},\"spoolman\":null}";
+        std::fs::create_dir_all(prefs::dir()).unwrap();
+        std::fs::write(path(), was).unwrap();
+        assert!(reseal(|| false).is_err() && reseal(|| true).is_err());
+        let new = Secrets { api_key: "other".into(), password: String::new() };
+        assert!(save(Kind::Bambuddy, Server::default(), Some(&new)).is_err());
+        assert_eq!(std::fs::read(path()).unwrap(), was);
+        let _ = std::fs::remove_file(path());
     }
 
     #[test]

@@ -109,7 +109,10 @@ pub fn forget_server_data(kind: servers::Kind) {
 /// Settings that change what runs in the background were changed: reseal the key and apply.
 pub fn background_changed() {
     if crate::data::lock::is_open() || !crate::data::lock::enabled() {
-        let _ = servers::reseal_all();
+        // (On a thread of its own: it asks the keyring, and the window doesn't wait for that.)
+        std::thread::spawn(|| {
+            let _ = servers::reseal_all();
+        });
     }
     crate::notify::apply();
 }

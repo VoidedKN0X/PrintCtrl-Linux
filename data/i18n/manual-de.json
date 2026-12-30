@@ -89,5 +89,6 @@
 "This can't be read any more. Enter it again.": "Das kann nicht mehr gelesen werden. Gib es neu ein.",
 "PrintCtrl has no analytics or tracking. It only talks to your own Bambuddy and Spoolman servers. With push through ntfy on, it also connects to the ntfy server you chose.": "PrintCtrl hat keine Analysen und kein Tracking. Die App spricht nur mit deinen eigenen Bambuddy- und Spoolman-Servern. Ist Push über ntfy an, verbindet sich die App auch mit dem ntfy-Server, den du gewählt hast.",
 "Confirm with your phone's password": "Bestätige mit dem Passwort deines Smartphones",
-"Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht."
+"Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht.",
+"Sign in again": "Erneut anmelden"
 }

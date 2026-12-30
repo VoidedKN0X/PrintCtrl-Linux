@@ -71,6 +71,8 @@ fn write_memory(m: &Memory) {
 
 /// Changes what the checks remember (any thread, one at a time).
 fn remember<T>(f: impl FnOnce(&mut Memory) -> T) -> T {
+    // (Its key is asked for first: nobody waits for the turn behind the keyring's question.)
+    crate::data::keys::get(crate::data::keys::DATA, true);
     let _g = MEMORY.lock();
     let mut m = read_memory();
     let before = serde_json::to_string(&m).unwrap_or_default();

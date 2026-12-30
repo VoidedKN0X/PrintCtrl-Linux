@@ -214,7 +214,7 @@ impl Browser {
             return self.win.toast(&e.message());
         }
         widgets::clear_box(&self.list);
-        if !matches!(e, api::ApiError::NoKey | api::ApiError::LoginGone)
+        if !matches!(e, api::ApiError::NoKey | api::ApiError::LoginGone(_))
             && let Some(bar) = crate::ui::you::switch_address_bar(Kind::Spoolman)
         {
             self.list.append(&bar);
