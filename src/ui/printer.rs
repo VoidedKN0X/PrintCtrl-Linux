@@ -392,6 +392,7 @@ fn round_action(icon: &str, label: &str, enabled: bool, active: bool, danger: bo
         b.add_css_class("danger");
     }
     let c = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    c.set_valign(gtk::Align::Center);
     c.append(&gtk::Image::from_icon_name(icon));
     c.append(&gtk::Label::builder().label(label).css_classes(["caption"]).wrap(true).justify(gtk::Justification::Center).max_width_chars(10).build());
     b.set_child(Some(&c));

@@ -800,6 +800,7 @@ fn round_action(icon: &str, label: &str, active: bool, danger: bool, on: impl Fn
         b.add_css_class("danger");
     }
     let c = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    c.set_valign(gtk::Align::Center);
     c.append(&gtk::Image::from_icon_name(icon));
     c.append(&gtk::Label::builder().label(label).css_classes(["caption"]).build());
     b.set_child(Some(&c));
@@ -973,6 +974,7 @@ fn add_photo(win: &Window, id: i64, reload: Rc<dyn Fn()>) {
                 let jpeg = file.path().and_then(|p| std::fs::read(p).ok()).and_then(|b| crate::ui::qr::prepare_jpeg(&b, 2560));
                 match jpeg {
                     Some(j) => upload_photo(&w2, id, j, r2.clone()),
+                    None if file.path().is_some_and(|p| crate::picsize::file_jpeg_xl(&p)) => w2.toast(t("JPEG XL pictures can't be shown")),
                     None => w2.toast(t("Couldn't read the file.")),
                 }
             });

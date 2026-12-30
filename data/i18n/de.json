@@ -1,4 +1,5 @@
 {
+"JPEG XL pictures can't be shown": "JPEG-XL-Bilder können nicht angezeigt werden",
 "Can't sign in to {a0}": "Anmeldung bei {a0} nicht möglich",
 "Spoolman's address refused this ({a0}). If a proxy in front of it asks for a login, check the username and password on the You page (tap your profile picture) under Servers.": "Die Adresse von Spoolman hat das abgelehnt ({a0}). Wenn ein Proxy davor eine Anmeldung verlangt, prüfe Benutzername und Passwort auf der Seite Du (tippe auf dein Profilbild) unter Server.",
 "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
@@ -386,7 +387,7 @@
 "No camera found. Open a picture of the code instead.": "Keine Kamera gefunden. Öffne stattdessen ein Bild des Codes.",
 "No filaments yet": "Noch keine Filamente",
 "No history for this time": "Kein Verlauf für diesen Zeitraum",
-"No link set": "Kein Link festgelegt",
+"No link set": "Kein Link gesetzt",
 "No manufacturers yet": "Noch keine Hersteller",
 "No picture yet": "Noch kein Bild",
 "No printers yet": "Noch keine Drucker",

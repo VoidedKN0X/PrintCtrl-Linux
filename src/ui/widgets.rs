@@ -241,7 +241,7 @@ pub fn tab_title(text: &str) -> gtk::Label {
 
 /// Mono, upper-case section label in the muted colour.
 pub fn label(text: &str) -> gtk::Label {
-    gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).css_classes(["ctrl-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build()
+    gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).css_classes(["ctrl-label"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build()
 }
 
 // ---------------------------------------------------------------- groups and rows

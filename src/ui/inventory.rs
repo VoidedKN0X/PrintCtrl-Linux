@@ -221,6 +221,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
 fn round_action(icon: &str, label: &str, on: impl Fn() + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["control-button"]).build();
     let c = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    c.set_valign(gtk::Align::Center);
     c.append(&gtk::Image::from_icon_name(icon));
     c.append(&gtk::Label::builder().label(label).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).max_width_chars(10).css_classes(["caption"]).build());
     b.set_child(Some(&c));
@@ -361,13 +362,13 @@ fn detail(w: &Window, body: &gtk::Box, via: bool, s: &InventorySpool, slot: Opti
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 6);
     texts.set_hexpand(true);
     texts.set_valign(gtk::Align::Center);
-    texts.append(&gtk::Label::builder().label(f("{a0} g left", &[("a0", &(s.remaining().round() as i64))])).xalign(0.0).css_classes(["title-2", if s.remaining() < low as f64 { "warning-text" } else { "" }]).build());
+    texts.append(&gtk::Label::builder().label(f("{a0} g left", &[("a0", &(s.remaining().round() as i64))])).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["title-2", if s.remaining() < low as f64 { "warning-text" } else { "" }]).build());
     if let Some(fr) = s.fraction_left() {
         texts.append(&widgets::progress(fr, "accent"));
     }
     texts.append(&widgets::meta_row(&[f("of {a0} g", &[("a0", &s.label_weight)]), f("{a0} g used", &[("a0", &(s.weight_used.round() as i64))])], &[]));
     if let (Some(l), false) = (&slot_label, printer_name.is_empty()) {
-        texts.append(&gtk::Label::builder().label(f("In {a0} on {a1}", &[("a0", l), ("a1", &printer_name)])).xalign(0.0).css_classes(["caption", "accent-text"]).build());
+        texts.append(&gtk::Label::builder().label(f("In {a0} on {a1}", &[("a0", l), ("a1", &printer_name)])).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["caption", "accent-text"]).build());
     }
     head.append(&texts);
     body.append(&head);

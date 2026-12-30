@@ -115,6 +115,7 @@ pub fn scan(win: &Window, title: &str, hint: &str, on_result: impl Fn(Vec<u8>) +
                 let Ok(file) = r else { return };
                 match file.path().and_then(|p| decode_file(&p)) {
                     Some(d) => done(d),
+                    None if file.path().is_some_and(|p| crate::picsize::file_jpeg_xl(&p)) => w2.toast(t("JPEG XL pictures can't be shown")),
                     None => w2.toast(t("No QR code found in that picture")),
                 }
             });
