@@ -4,6 +4,18 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.30 (2026-12-30)
+
+**Fixed: a keyring that answers late.** If your phone's keyring still waits for its password when you type your PIN, the lock page now says "Waiting for the keyring" and PrintCtrl opens by itself as soon as the password is given. Before, it gave up after 15 seconds and you had to type the PIN again.
+
+**Fixed: the window that stood still.** Choosing "Instantly, through ntfy" while the keyring still waited for its password held up PrintCtrl for up to 15 seconds. You can go on now, and your last choice counts. (Found by reading, and corrected as well: other places where a keyring that doesn't answer could have held up the window.)
+
+**A sign-in that is gone from this phone says so:** the page has a button "Sign in again" that opens the server's page with its address filled in.
+
+**Very large text:** the name of the open tab, print jobs with their tags, projects and printers are whole instead of ending in "…". With the phone on its side, "Queue" stays whole beside the buttons for the spools in German, French and Dutch.
+
+Tested on a Fairphone 6: updating over 1.0.29 with an app PIN, a wrong and a right PIN, five starts from the lock page, and large text. The rest was seen in the same system on a PC, with a made-up Bambuddy server; the start was repeated 200 times there. Turning the phone itself and a finger on the screen were not tried.
+
 ## v1.0.29 (2026-12-30)
 
 **Fixed: a spool's page was wider than the screen** in French with very large text. What's left on the spool and the printer it's in go on in the next line now, headings such as "Usage history" are whole, and the icon and word of the round buttons stand in the middle.
