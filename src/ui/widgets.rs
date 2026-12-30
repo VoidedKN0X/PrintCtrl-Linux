@@ -3,7 +3,7 @@
 //! rows with a label and footer, switches, choices, confirmations, empty and error states, chips and
 //! progress bars.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -569,7 +569,37 @@ pub fn error_view(err: &anyhow::Error, retry: impl Fn() + 'static) -> adw::Statu
             }
         });
     }
-    empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), Some(&crate::ui::util::humanize(err)), t("Retry"), retry)
+    let no_key = matches!(err.downcast_ref(), Some(crate::api::ApiError::NoKey));
+    retry_view(&crate::ui::util::humanize(err), no_key, retry)
+}
+
+/// "Couldn't load this", `why`, and "Retry", which also lets the keyring show its password prompt once more when that
+/// one was closed. With `no_key` (the keyring didn't answer) it loads by itself as soon as the saved login can be read.
+pub fn retry_view(why: &str, no_key: bool, retry: impl Fn() + 'static) -> adw::StatusPage {
+    let retry = Rc::new(retry);
+    let s = empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), Some(why), t("Retry"), {
+        let retry = retry.clone();
+        move || {
+            crate::data::guard::ask_again();
+            retry()
+        }
+    });
+    if no_key {
+        let (page, once) = (s.downgrade(), Cell::new(false));
+        crate::data::servers::watch(&s, move || {
+            if crate::api::blocked() || crate::data::keys::credentials_missing() || once.replace(true) {
+                return;
+            }
+            // (After every screen heard of it. A message that isn't shown any more loads nothing.)
+            let (page, retry) = (page.clone(), retry.clone());
+            glib::idle_add_local_once(move || {
+                if page.upgrade().is_some_and(|p| p.parent().is_some()) {
+                    retry();
+                }
+            });
+        });
+    }
+    s
 }
 
 // ---------------------------------------------------------------- small pieces

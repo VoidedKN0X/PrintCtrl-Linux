@@ -326,7 +326,7 @@ pub fn open_spool(win: &Window, id: i64) {
                     Ok(x) => x,
                     Err(e) => {
                         let r2 = reload.clone();
-                        body.append(&widgets::empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), Some(&message(&e, false)), t("Retry"), move || r2()));
+                        body.append(&widgets::retry_view(&message(&e, false), matches!(e, ApiError::NoKey), move || r2()));
                         return;
                     }
                 };

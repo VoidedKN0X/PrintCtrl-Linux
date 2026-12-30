@@ -1856,7 +1856,7 @@ pub fn open_files(win: &Window, id: i64) {
                     Err(e) => {
                         let msg = if e.is_forbidden() { t("Reading the printer's card needs \"Control Printer\" on the API key. Turn it on for the key in Bambuddy (Settings › API Keys).").to_string() } else { e.message() };
                         let me2 = me.clone();
-                        holder.append(&widgets::empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), Some(&msg), t("Retry"), move || {
+                        holder.append(&widgets::retry_view(&msg, matches!(e, ApiError::NoKey), move || {
                             if let Some(l) = { let v = me2.borrow().clone(); v } {
                                 l();
                             }

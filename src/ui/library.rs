@@ -544,7 +544,8 @@ pub fn open_trash(win: &Window) {
                 match r {
                     Err(e) => {
                         let r2 = reload.clone();
-                        holder.append(&widgets::empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), Some(&manage_message(e)), t("Retry"), move || r2()));
+                        let no_key = matches!(e, ApiError::NoKey);
+                        holder.append(&widgets::retry_view(&manage_message(e), no_key, move || r2()));
                     }
                     Ok((items, retention)) => {
                         count.set(items.len() as i64);
