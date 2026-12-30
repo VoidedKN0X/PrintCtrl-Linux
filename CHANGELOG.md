@@ -4,6 +4,14 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.33 (2026-12-31)
+
+**"Forgot PIN?"** now asks this phone's keyring first. When the keyring had been locked while the PIN page was up and its question was closed or not answered, the connections with their logins and PrintCtrl's settings were deleted, and only then it turned out that the lock couldn't go. Now nothing is deleted until the keyring is open. (Found in tests on a PC with the phone's system.)
+
+**Statistics:** the page no longer gets wider than a small phone's screen in larger text: long months and materials wrap beside their amount, and the weeks under the chart stay small enough. (Seen in a window 360 px wide; with a large amount it could have happened on a Fairphone 6 too.)
+
+Tested on a PC with the phone's system and made-up data: "Forgot PIN?" refused at the phone's question, and with the keyring locked after the PIN page came: its question closed, not answered for two minutes, answered after 25 seconds, and a PIN typed meanwhile, with the app's files compared before and after; the PIN page; the pages in a window 360 px wide, in normal and larger text, in German and French; the first pages left alone for 30 seconds. On a Fairphone 6: the update from 1.0.32 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: the phone's own password prompt and fingerprint reader.
+
 ## v1.0.32 (2026-12-30)
 
 **"Couldn't load this" after the keyring's password prompt was closed:** "Retry" didn't bring the prompt back, so the archive, the library, its trash, a printer's SD card and a spool stayed empty until the app was started again. "Retry" now asks for the password again, and the page loads by itself as soon as it's given. (Seen on a PC with the phone's system.)
