@@ -56,7 +56,7 @@ Tested on a PC with the phone's system and a made-up server: the pages with long
 
 ## v1.0.26 (2026-12-29)
 
-when you turn the phone while typing, or the keyboard opens, the field you type in stays in sight and you go on typing in it, also in questions such as "Your link". In long notes about a print, the page follows the line you write.
+**Better:** when you turn the phone while typing, or the keyboard opens, the field you type in stays in sight and you go on typing in it, also in questions such as "Your link". In long notes about a print, the page follows the line you write.
 
 **Better:** with the phone on its side, a page without anything to show uses the height there is, and the last row of a list stops above the bar at the bottom.
 
@@ -64,7 +64,7 @@ Checked on a Fairphone 6 with a made-up server and a test build of the same code
 
 ## v1.0.25 (2026-12-28)
 
-what goes wrong is now said in plain words, also when the phone's keyring doesn't answer while you connect a server or save its login: PrintCtrl says so, keeps what you typed and lets you try again.
+**Better:** what goes wrong is now said in plain words, also when the phone's keyring doesn't answer while you connect a server or save its login: PrintCtrl says so, keeps what you typed and lets you try again.
 
 **Fixed:** a long note about a print keeps its right height after the phone was turned; before, there could be an empty strip below it.
 
@@ -83,7 +83,7 @@ The Queue no longer jumps up by itself after you tapped an arrow and scrolled do
 
 ## v1.0.23 (2026-12-27)
 
-The library loads the preview pictures of the files you see, and more as you scroll; before, it asked your server for all of them at once each time it opened. A tap on a greyed-out arrow in the queue no longer opens that print. Tried on a PC with the phone's system with 200 made-up files: 23 pictures were asked for on opening instead of 200, and each row that came into view got its picture, also after a search and in a folder. Tried on a Fairphone 6 as well: the update from 1.0.22 with a PIN, the library, and the arrows in the queue. Both with a stand-in server; a real Bambuddy was not tried.
+**Fixed:** The library loads the preview pictures of the files you see, and more as you scroll; before, it asked your server for all of them at once each time it opened. A tap on a greyed-out arrow in the queue no longer opens that print. Tried on a PC with the phone's system with 200 made-up files: 23 pictures were asked for on opening instead of 200, and each row that came into view got its picture, also after a search and in a folder. Tried on a Fairphone 6 as well: the update from 1.0.22 with a PIN, the library, and the arrows in the queue. Both with a stand-in server; a real Bambuddy was not tried.
 
 ## v1.0.22 (2026-12-27)
 
@@ -91,19 +91,19 @@ The arrows in the queue move a job up or down again; a tap on them opened the jo
 
 ## v1.0.21 (2026-12-26)
 
-When a change went out and no answer came, PrintCtrl no longer calls it a network error or a timeout: it says that it isn't known whether it was carried out, so check first before you do it again. A second tap could otherwise pause, move or start something twice. A web page that comes back instead of your server's answer, such as a proxy's sign-in page, no longer counts as done. When the app lock came on while "Turn off app lock" was still waiting for this phone's keyring, the lock could go off anyway; now it stays on. Checked with a stand-in server on a Fairphone 6 and on a PC with the phone's system; a real printer hasn't been tried.
+**Fixed:** When a change went out and no answer came, PrintCtrl no longer calls it a network error or a timeout: it says that it isn't known whether it was carried out, so check first before you do it again. A second tap could otherwise pause, move or start something twice. A web page that comes back instead of your server's answer, such as a proxy's sign-in page, no longer counts as done. When the app lock came on while "Turn off app lock" was still waiting for this phone's keyring, the lock could go off anyway; now it stays on. Checked with a stand-in server on a Fairphone 6 and on a PC with the phone's system; a real printer hasn't been tried.
 
 ## v1.0.20 (2026-12-26)
 
-Another app could bring up the page that sets a new PIN while the app lock was on; it can't any more (found by reading the code). Of the pages asked for while PrintCtrl is locked, only the last one opens after unlocking. Turning on "Unlock with fingerprint" asks for your PIN first. The PIN pages in Settings have a back button, and leaving one while the PIN is being checked no longer turns anything on or off afterwards. When something can't be saved, for example because the phone's storage is full, PrintCtrl says so. If the phone's keyring only answers while PrintCtrl is starting, the saved login is read again instead of being used empty; found by reading the code, not tried. Checked with stand-in servers and a stand-in fingerprint reader on the phone; a real Bambuddy or Spoolman and a real finger haven't been tried.
+**Fixed:** Another app could bring up the page that sets a new PIN while the app lock was on; it can't any more (found by reading the code). Of the pages asked for while PrintCtrl is locked, only the last one opens after unlocking. Turning on "Unlock with fingerprint" asks for your PIN first. The PIN pages in Settings have a back button, and leaving one while the PIN is being checked no longer turns anything on or off afterwards. When something can't be saved, for example because the phone's storage is full, PrintCtrl says so. If the phone's keyring only answers while PrintCtrl is starting, the saved login is read again instead of being used empty; found by reading the code, not tried. Checked with stand-in servers and a stand-in fingerprint reader on the phone; a real Bambuddy or Spoolman and a real finger haven't been tried.
 
 ## v1.0.19 (2026-12-26)
 
-A damaged settings or server file is kept aside and reported, and the app lock stays on when its file is damaged. With the app lock on, saved logins that are locked with your PIN stay that way when the settings are damaged. While the phone's keyring doesn't answer, PrintCtrl says so instead of keeping you waiting, and saves nothing unencrypted. Switching to the second address says so when it couldn't be saved. A change that the server sends on to another address is no longer taken for done. Saving settings to a file no longer cuts an older file short when the phone is full. The PIN keys stay in place when the text above them changes. **New:** short vibrations in the same places as on Android; they follow the phone's feedback setting. Checked on a Fairphone 6 with a test server. Not tried: a real Bambuddy or Spoolman, scanning a QR code and the fingerprint; the vibrations were seen as requests to the phone, not felt.
+**Fixed:** A damaged settings or server file is kept aside and reported, and the app lock stays on when its file is damaged. With the app lock on, saved logins that are locked with your PIN stay that way when the settings are damaged. While the phone's keyring doesn't answer, PrintCtrl says so instead of keeping you waiting, and saves nothing unencrypted. Switching to the second address says so when it couldn't be saved. A change that the server sends on to another address is no longer taken for done. Saving settings to a file no longer cuts an older file short when the phone is full. The PIN keys stay in place when the text above them changes. **New:** short vibrations in the same places as on Android; they follow the phone's feedback setting. Checked on a Fairphone 6 with a test server. Not tried: a real Bambuddy or Spoolman, scanning a QR code and the fingerprint; the vibrations were seen as requests to the phone, not felt.
 
 ## v1.0.18 (2026-12-24)
 
-Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, PrintCtrl could come back locked with no PIN that opened it, and you had to connect to your servers again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open PrintCtrl again.
+**Fixed:** Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, PrintCtrl could come back locked with no PIN that opened it, and you had to connect to your servers again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open PrintCtrl again.
 
 ## v1.0.17 (2026-12-24)
 
