@@ -4,6 +4,16 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.35 (2026-12-31)
+
+**Fixed:** **Timelapses of a simple kind no longer stop at a jump.** On the Fairphone 6, in 1.0.34, the picture of a small video of the kind many chat apps make stood still for good after a jump, without a message, because the phone's video decoder can't take a jump there. The processor plays them now. If the phone's decoder fails in any other timelapse, the app goes on by itself at the same place without it, and says "Couldn't load this" when that fails too. A timelapse that arrived broken is fetched again the next time, instead of staying broken.
+
+**Numbers in Spoolman.** When you added a filament or a spool, a weight with a typing mistake in it was left out without a word. It's marked in red now, and you can't go on until it's right or empty.
+
+**Push through ntfy:** turning it off, or choosing another address, could leave the old connection to the ntfy server open. It's closed at once now.
+
+Tested on a Fairphone 6 with made-up timelapses: one of this kind and a usual one, playing, a jump, the end and starting over; the fault brought about on purpose, playing and paused; a broken file; the update from 1.0.34 with a PIN, a wrong and the right PIN. On a PC with the phone's system: the numbers typed key by key, with what the server got read back, a broken timelapse opened twice, and 400 starts with and without a PIN. Not tried: a real printer's timelapse.
+
 ## v1.0.34 (2026-12-31)
 
 **Fixed:** **The settings page shows what was read from a file.** After "Restore settings" it went on showing the choices from before until you left it; now it shows the new ones at once and stays where you were. In large text, a page that was open while the phone was on its side fits the screen again afterwards. After a window to save a file, the app could now and then close by itself; that is fixed. On the Fairphone 6, timelapses of some sizes (such as 640x352) made the whole app stand still when they started over or when you jumped in them; the processor plays them now. Tested on a PC with the phone's system and made-up data: settings saved to a file, every choice changed and the file read back, with the page compared before and after and after a restart; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.33 with a PIN, a wrong and the right PIN. A timelapse of 640x352 played to the end, over again and with a jump, and one of 1280x720 with a jump. Not tried: a real server.
