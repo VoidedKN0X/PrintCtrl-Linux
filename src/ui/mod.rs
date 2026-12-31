@@ -17,6 +17,7 @@ pub mod home;
 // (A timelapse only needs its rules.)
 #[allow(dead_code)]
 pub mod hwseek;
+pub mod still;
 pub mod images;
 pub mod inventory;
 pub mod library;

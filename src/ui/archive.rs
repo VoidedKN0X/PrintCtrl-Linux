@@ -1316,6 +1316,11 @@ pub fn open_timelapse(win: &Window, id: i64) {
         controls.append(&scale);
         b2.append(&controls);
         let playing = Rc::new(Cell::new(true));
+        // Where the film is or was asked to go, and whether it is still on its way there.
+        let (place, going) = (Rc::new(Cell::new(gst::ClockTime::ZERO)), Rc::new(Cell::new(true)));
+        // Whether the picture comes after a jump, and what to do when it doesn't.
+        let still = Rc::new(crate::ui::still::Still::default());
+        let wrong: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::default();
         {
             let (pb, playing) = (playbin.clone(), playing.clone());
             play.connect_clicked(move |b| {
@@ -1328,11 +1333,14 @@ pub fn open_timelapse(win: &Window, id: i64) {
         }
         let seeking = Rc::new(Cell::new(false));
         {
-            let (pb, seeking) = (playbin.clone(), seeking.clone());
+            let (pb, seeking, place, going, still) = (playbin.clone(), seeking.clone(), place.clone(), going.clone(), still.clone());
             scale.connect_change_value(move |_, _, v| {
                 seeking.set(true);
                 if let Some(d) = pb.query_duration::<gst::ClockTime>() {
                     let pos = gst::ClockTime::from_nseconds((d.nseconds() as f64 * v.clamp(0.0, 1.0)) as u64);
+                    place.set(pos);
+                    going.set(true);
+                    still.jump(pos.mseconds());
                     let _ = pb.seek_simple(gst::SeekFlags::FLUSH | gst::SeekFlags::KEY_UNIT, pos);
                 }
                 seeking.set(false);
@@ -1340,22 +1348,69 @@ pub fn open_timelapse(win: &Window, id: i64) {
             });
         }
         if let Some(bus) = playbin.bus() {
-            let pb = playbin.clone();
+            let covered = Rc::new(Cell::new(false));
+            // Something is wrong with it: once more from the start without the phone's video chip, then to the place it
+            // was at.
+            let to = Rc::new(Cell::new(false));
+            let again: Rc<dyn Fn()> = {
+                let (pb, on, b3, going, to, still) = (playbin.clone(), playing.clone(), b2.clone(), going.clone(), to.clone(), still.clone());
+                let second = Cell::new(false);
+                Rc::new(move || {
+                    let _ = pb.set_state(gst::State::Null);
+                    still.none();
+                    going.set(true);
+                    if second.replace(true) {
+                        on.set(false);
+                        // (Fetched anew when it's opened again.)
+                        let _ = std::fs::remove_file(&out);
+                        widgets::clear_box(&b3);
+                        b3.append(&widgets::empty("dialog-warning-symbolic", t("Couldn't load this"), None));
+                    } else {
+                        to.set(true);
+                        crate::ui::hwseek::watch(&pb, true);
+                        let _ = pb.set_state(gst::State::Paused);
+                    }
+                })
+            };
+            wrong.replace(Some(again.clone()));
+            let (pb, on, cov, place, going, still) = (playbin.clone(), playing.clone(), covered.clone(), place.clone(), going.clone(), still.clone());
             let guard = bus.add_watch_local(move |_, msg| {
-                if let gst::MessageView::Eos(_) = msg.view() {
-                    // Loops, like on Android.
-                    let _ = pb.seek_simple(gst::SeekFlags::FLUSH, gst::ClockTime::ZERO);
+                match msg.view() {
+                    gst::MessageView::Eos(_) => {
+                        // Loops, like on Android.
+                        place.set(gst::ClockTime::ZERO);
+                        going.set(true);
+                        still.jump(0);
+                        let _ = pb.seek_simple(gst::SeekFlags::FLUSH, gst::ClockTime::ZERO);
+                    }
+                    gst::MessageView::Error(e) => {
+                        eprintln!("timelapse at {}: {}", place.get(), e.error());
+                        again();
+                    }
+                    gst::MessageView::AsyncDone(_) => {
+                        if to.take() {
+                            let _ = pb.seek_simple(gst::SeekFlags::FLUSH | gst::SeekFlags::ACCURATE, place.get());
+                            if on.get() && !cov.get() {
+                                let _ = pb.set_state(gst::State::Playing);
+                            }
+                        } else {
+                            going.set(false);
+                        }
+                    }
+                    _ => {}
                 }
                 glib::ControlFlow::Continue
             });
             let guard = Rc::new(RefCell::new(guard.ok()));
-            let (pb, pb2, on) = (playbin.clone(), playbin.clone(), playing.clone());
+            let (pb, pb2, on, cov) = (playbin.clone(), playbin.clone(), playing.clone(), covered.clone());
             crate::ui::covered::watch(
                 &p2,
                 move || {
+                    cov.set(true);
                     let _ = pb.set_state(gst::State::Paused);
                 },
                 move || {
+                    covered.set(false);
                     if on.get() {
                         let _ = pb2.set_state(gst::State::Playing);
                     }
@@ -1369,12 +1424,21 @@ pub fn open_timelapse(win: &Window, id: i64) {
         }
         let (pb, sc, seeking) = (playbin.clone(), scale.clone(), seeking.clone());
         glib::timeout_add_local(std::time::Duration::from_millis(250), move || {
-            if sc.root().is_none() {
+            let Some(win) = sc.root().and_downcast::<gtk::Window>() else {
+                wrong.replace(None);
                 return glib::ControlFlow::Break;
+            };
+            if still.never(&pb, sc.is_mapped() && win.is_active() && !win.is_suspended()).is_some() {
+                eprintln!("timelapse: no picture after the jump to {}", place.get());
+                let again = wrong.borrow().clone();
+                if let Some(again) = again {
+                    again();
+                }
             }
-            if !seeking.get() {
+            if !seeking.get() && !going.get() {
                 if let (Some(p), Some(d)) = (pb.query_position::<gst::ClockTime>(), pb.query_duration::<gst::ClockTime>()) {
                     if d.nseconds() > 0 {
+                        place.set(p);
                         sc.set_value(p.nseconds() as f64 / d.nseconds() as f64);
                     }
                 }

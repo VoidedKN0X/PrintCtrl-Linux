@@ -1010,17 +1010,24 @@ pub fn open_add(win: &Window) {
         save.set_margin_end(12);
         save.set_margin_top(14);
         new.append(&save);
-        let num = |e: &adw::EntryRow| e.text().trim().replace(',', ".").parse::<f64>().ok();
+        let num = |e: &adw::EntryRow| e.text().trim().replace(',', ".").parse::<f64>().ok().filter(|x| x.is_finite());
         let valid = {
-            let (name, color, density, diameter) = (name.clone(), color.clone(), density.clone(), diameter.clone());
+            let (name, color, density, diameter, weight, spool_w) = (name.clone(), color.clone(), density.clone(), diameter.clone(), weight.clone(), spool_w.clone());
             move || {
                 let c = color.text().trim().to_string();
                 let color_ok = c.is_empty() || fmt::parse_hex(Some(&c)).is_some();
-                !name.text().trim().is_empty() && num(&density).is_some_and(|d| d > 0.0) && num(&diameter).is_some_and(|d| d > 0.0) && color_ok
+                // (All of them, so that each wrong one is marked.)
+                let numbers = [
+                    marked(&density, num(&density).is_some_and(|d| d > 0.0)),
+                    marked(&diameter, num(&diameter).is_some_and(|d| d > 0.0)),
+                    marked(&weight, weight.text().trim().is_empty() || num(&weight).is_some_and(|x| x > 0.0)),
+                    marked(&spool_w, spool_w.text().trim().is_empty() || num(&spool_w).is_some_and(|x| x >= 0.0)),
+                ];
+                !name.text().trim().is_empty() && numbers.iter().all(|ok| *ok) && color_ok
             }
         };
         save.set_sensitive(false);
-        for e in [&name, &color, &density, &diameter] {
+        for e in [&name, &color, &density, &diameter, &weight, &spool_w] {
             let (v, s) = (valid.clone(), save.clone());
             e.connect_changed(move |_| s.set_sensitive(v()));
         }
@@ -1073,6 +1080,12 @@ pub fn open_add(win: &Window) {
     win.push(&page);
 }
 
+/// Marks a number field whose text is wrong. Gives `ok` back.
+fn marked(e: &adw::EntryRow, ok: bool) -> bool {
+    if ok { e.remove_css_class("error") } else { e.add_css_class("error") }
+    ok
+}
+
 /// Spool details for the chosen filament, then create it.
 fn spool_form(win: &Window, body: &gtk::Box, page: &adw::NavigationPage, fl: Filament) {
     widgets::clear_box(body);
@@ -1098,7 +1111,7 @@ fn spool_form(win: &Window, body: &gtk::Box, page: &adw::NavigationPage, fl: Fil
     head.append(&change_b);
     body.append(&head);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_start(12).margin_end(12).margin_top(12).build();
-    let initial = adw::EntryRow::builder().title(t("Filament weight")).text(fl.weight.map(|x| (x as i64).to_string()).unwrap_or_default()).build();
+    let initial = adw::EntryRow::builder().title(t("Filament weight")).text(fl.weight.filter(|x| *x >= 1.0).map(|x| (x as i64).to_string()).unwrap_or_default()).build();
     crate::ui::hint::fits(&initial);
     initial.add_suffix(&gtk::Label::new(Some("g")));
     let remaining = adw::EntryRow::builder().title(t("Left on it (optional)")).build();
@@ -1121,12 +1134,13 @@ fn spool_form(win: &Window, body: &gtk::Box, page: &adw::NavigationPage, fl: Fil
     save.set_margin_end(12);
     save.set_margin_top(14);
     body.append(&save);
-    let num = |e: &adw::EntryRow| e.text().trim().replace(',', ".").parse::<f64>().ok();
+    let num = |e: &adw::EntryRow| e.text().trim().replace(',', ".").parse::<f64>().ok().filter(|x| x.is_finite());
     let valid = {
         let (initial, remaining) = (initial.clone(), remaining.clone());
         move || {
-            let r = remaining.text().trim().to_string();
-            r.is_empty() || num(&remaining).is_some_and(|x| x >= 0.0 && num(&initial).is_none_or(|i| x <= i))
+            let full = marked(&initial, initial.text().trim().is_empty() || num(&initial).is_some_and(|x| x > 0.0));
+            let left = marked(&remaining, remaining.text().trim().is_empty() || num(&remaining).is_some_and(|x| x >= 0.0 && num(&initial).is_none_or(|i| x <= i)));
+            full && left
         }
     };
     for e in [&initial, &remaining] {
