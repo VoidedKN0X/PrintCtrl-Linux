@@ -1302,6 +1302,8 @@ pub fn open_timelapse(win: &Window, id: i64) {
         pic.set_paintable(Some(&paintable));
         playbin.set_property("video-sink", &sink);
         playbin.set_property_from_str("flags", "video+native-video");
+        // (It starts over at its end, and the phone's video chip hangs there with films of some sizes.)
+        crate::ui::hwseek::watch(&playbin, false);
         playbin.set_property("uri", glib::filename_to_uri(&out, None).map(|u| u.to_string()).unwrap_or_default());
         let controls = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         controls.set_margin_start(12);

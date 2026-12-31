@@ -405,6 +405,8 @@ fn apply_restore(win: &Window, v: &Value) {
             crate::theme::apply(p.theme_key());
             crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
             crate::app::background_changed();
+            // The page behind still shows the choices from before.
+            win.nav().visible_page().map(|p| p.emit_by_name::<()>("showing", &[]));
             if missing.is_empty() {
                 win.toast(t("Settings restored"));
                 return;
