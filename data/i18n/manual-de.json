@@ -1,4 +1,5 @@
 {
+"There is no time {time}.": "Die Uhrzeit {time} gibt es nicht.",
 "JPEG XL pictures can't be shown": "JPEG-XL-Bilder können nicht angezeigt werden",
 "Can't sign in to {a0}": "Anmeldung bei {a0} nicht möglich",
 "Spoolman's address refused this ({a0}). If a proxy in front of it asks for a login, check the username and password on the You page (tap your profile picture) under Servers.": "Die Adresse von Spoolman hat das abgelehnt ({a0}). Wenn ein Proxy davor eine Anmeldung verlangt, prüfe Benutzername und Passwort auf der Seite Du (tippe auf dein Profilbild) unter Server.",

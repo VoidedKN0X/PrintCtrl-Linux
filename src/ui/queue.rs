@@ -13,6 +13,7 @@ use crate::data::servers::Kind;
 use crate::fmt;
 use crate::i18n::{f, t};
 use crate::rt;
+use crate::ui::number;
 use crate::ui::widgets::{self, Group};
 use crate::ui::window::Window;
 
@@ -44,36 +45,51 @@ pub fn schedule_dialog(win: &Window, title: &str, on: impl Fn(i64) + 'static) {
     body.append(cal.widget());
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     row.set_halign(gtk::Align::Center);
-    let hour = gtk::SpinButton::with_range(0.0, 23.0, 1.0);
-    hour.set_value(now.as_ref().map(|n| ((n.hour() + 1) % 24) as f64).unwrap_or(12.0));
-    hour.set_orientation(gtk::Orientation::Vertical);
-    let minute = gtk::SpinButton::with_range(0.0, 59.0, 5.0);
-    minute.set_value(0.0);
-    minute.set_orientation(gtk::Orientation::Vertical);
-    for (s, max) in [(&hour, 23.0), (&minute, 59.0)] {
-        // A text that is no number of a clock leaves the time as it is (GTK made 0 of it).
-        s.connect_input(move |s| Some(Ok(s.text().trim().parse::<f64>().ok().filter(|v| (0.0..=max).contains(v)).map_or(s.value(), f64::round))));
-        s.connect_output(|s| {
-            s.set_text(&format!("{:02}", s.value() as i64));
-            glib::Propagation::Stop
-        });
-    }
+    let (hour, h) = number::clock(0.0, 23.0, now.as_ref().map(|n| ((n.hour() + 1) % 24) as f64).unwrap_or(12.0));
+    let (minute, m) = number::clock(0.0, 59.0, 0.0);
+    minute.set_increments(5.0, 10.0);
+    [&hour, &minute].into_iter().for_each(crate::ui::passing::by);
     row.append(&hour);
     row.append(&gtk::Label::builder().label(":").css_classes(["title-2"]).build());
     row.append(&minute);
     body.append(&row);
     let save = widgets::cta(t("Save"), None, |_| {});
+    let s = save.downgrade();
+    body.append(&says_time(&h, &m, move |ok| {
+        if let Some(s) = s.upgrade() {
+            s.set_sensitive(ok)
+        }
+    }));
     body.append(&save);
     let d = widgets::sheet(title, &body);
     let d2 = d.clone();
     save.connect_clicked(move |_| {
         let day = cal.date();
-        if let Ok(at) = glib::DateTime::from_local(day.year(), day.month(), day.day_of_month(), hour.value() as i32, minute.value() as i32, 0.0) {
+        let Ok((hour, minute)) = number::time(&h, &m) else { return };
+        if let Ok(at) = glib::DateTime::from_local(day.year(), day.month(), day.day_of_month(), hour as i32, minute as i32, 0.0) {
             d2.close();
             on(at.to_unix() * 1000);
         }
     });
     d.present(Some(win.widget()));
+}
+
+/// Below the hour and the minute: why what stands there is no time. `ok` hears whether it is one.
+fn says_time(hour: &number::Field<gtk::SpinButton>, minute: &number::Field<gtk::SpinButton>, ok: impl Fn(bool) + 'static) -> gtk::Label {
+    let below = gtk::Label::builder().css_classes(["error"]).wrap(true).justify(gtk::Justification::Center).build();
+    let (h, m, l) = (hour.clone(), minute.clone(), below.clone());
+    let look = std::rc::Rc::new(move || {
+        let wrong = number::time(&h, &m).err();
+        l.set_visible(wrong.is_some());
+        l.set_label(&wrong.as_ref().map(|typed| crate::i18n::f("There is no time {time}.", &[("time", typed)])).unwrap_or_default());
+        ok(wrong.is_none());
+    });
+    look();
+    for field in [hour, minute] {
+        let look = look.clone();
+        field.on_change(move || look());
+    }
+    below
 }
 
 fn iso_utc(ms: i64) -> String {

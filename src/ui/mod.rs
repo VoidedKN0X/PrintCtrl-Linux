@@ -2,7 +2,12 @@
 pub mod backup_whole;
 pub mod calm;
 pub mod inview;
+pub mod number;
+pub mod passing;
 pub mod room;
+pub mod title_slot;
+pub mod touchtext;
+pub mod slider;
 pub mod fit;
 pub mod unreadable;
 #[cfg(feature = "testhooks")]

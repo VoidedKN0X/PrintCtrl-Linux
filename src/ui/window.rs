@@ -39,6 +39,7 @@ impl Window {
             .build();
         crate::ui::calm::dialogs(&win);
         crate::ui::inview::pages(&win);
+        crate::ui::touchtext::install(&win);
         crate::ui::cover::install(&win, &overlay);
         crate::ui::widgets::watch_press(&win);
         crate::rt::watch_touch(&win);

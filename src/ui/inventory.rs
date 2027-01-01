@@ -89,6 +89,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
     body.append(&label);
     body.append(&widgets::tab_title(t("Spools")));
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search spools")).margin_start(20).margin_end(20).margin_bottom(4).build();
+    widgets::said_as(&search, t("Search spools"));
     crate::ui::hint::fits(&search);
     body.append(&search);
     let chips = gtk::Box::new(gtk::Orientation::Horizontal, 6);

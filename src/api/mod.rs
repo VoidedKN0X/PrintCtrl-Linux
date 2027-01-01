@@ -351,6 +351,8 @@ pub fn http_client(pin: Option<String>, read_timeout: Option<u64>, changes: bool
         }
     });
     let mut b = reqwest::Client::builder()
+        // (No Referer: after a redirect it would give the full address here to the other server.)
+        .referer(false)
         .use_preconfigured_tls(tls::client_config(pin))
         .user_agent(USER_AGENT)
         .connect_timeout(Duration::from_secs(15))

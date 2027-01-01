@@ -1018,6 +1018,7 @@ fn start_push(server: String, topic: String) {
 /// Follows the ntfy topic, reconnecting with a growing pause, for as long as somebody asks.
 async fn listen(url: &str, tx: &async_channel::Sender<PushEvent>) {
     let client = reqwest::Client::builder()
+        .referer(false)
         .use_preconfigured_tls(crate::api::tls::client_config(None))
         .user_agent(crate::api::USER_AGENT)
         .connect_timeout(std::time::Duration::from_secs(15))
@@ -1190,7 +1191,7 @@ pub fn start(app: &adw::Application) {
 
 /// Posts a test notification shaped like Bambuddy's webhook to the push address. True when ntfy took it.
 pub async fn send_test(endpoint: String) -> bool {
-    let client = reqwest::Client::builder().use_preconfigured_tls(crate::api::tls::client_config(None)).user_agent(crate::api::USER_AGENT).timeout(std::time::Duration::from_secs(15)).build();
+    let client = reqwest::Client::builder().referer(false).use_preconfigured_tls(crate::api::tls::client_config(None)).user_agent(crate::api::USER_AGENT).timeout(std::time::Duration::from_secs(15)).build();
     let Ok(client) = client else { return false };
     let body = serde_json::json!({"event": "test", "title": "PrintCtrl", "message": t("PrintCtrl print notifications")}).to_string();
     client.post(&endpoint).header("Content-Type", "application/json").body(body).send().await.map(|r| r.status().is_success()).unwrap_or(false)

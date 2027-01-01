@@ -299,6 +299,7 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
     body.append(&label);
     body.append(&widgets::tab_title(t("Spools")));
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search spools")).margin_start(20).margin_end(20).margin_bottom(4).build();
+    widgets::said_as(&search, t("Search spools"));
     crate::ui::hint::fits(&search);
     body.append(&search);
     let chips = gtk::Box::new(gtk::Orientation::Horizontal, 6);
@@ -916,6 +917,7 @@ pub fn open_add(win: &Window) {
     // My filaments.
     {
         let search = gtk::SearchEntry::builder().placeholder_text(t("Filter filaments")).margin_start(12).margin_end(12).margin_bottom(6).build();
+        widgets::said_as(&search, t("Filter filaments"));
         crate::ui::hint::fits(&search);
         mine.append(&search);
         let g = Group::new(None);
@@ -961,6 +963,7 @@ pub fn open_add(win: &Window) {
     // SpoolmanDB.
     {
         let search = gtk::SearchEntry::builder().placeholder_text(t("Brand, material, colour")).margin_start(12).margin_end(12).margin_bottom(6).build();
+        widgets::said_as(&search, t("Brand, material, colour"));
         crate::ui::hint::fits(&search);
         catalogue.append(&search);
         let help = widgets::text(&format!("{} {}", t("For example \"Bambu PLA Basic black\"."), t("SpoolmanDB is a shared list of commercial filaments. Picking one adds it to your Spoolman.")), &["dim-label", "caption"]);
@@ -1228,6 +1231,7 @@ pub fn open_filaments(win: &Window) {
     stack.add_named(&fils, Some("filaments"));
     stack.add_named(&vends, Some("vendors"));
     let search = gtk::SearchEntry::builder().placeholder_text(t("Filter filaments")).margin_start(12).margin_end(12).margin_bottom(6).build();
+    widgets::said_as(&search, t("Filter filaments"));
     crate::ui::hint::fits(&search);
     fils.append(&search);
     let fg = Group::new(None);

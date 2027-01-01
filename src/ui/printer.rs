@@ -95,6 +95,8 @@ struct Page {
     id: i64,
     links: RefCell<HashMap<(i64, i64), (i64, String)>>,
     fan_pending: RefCell<HashMap<&'static str, glib::SourceId>>,
+    /// True while a finger is on that fan's slider.
+    fan_held: RefCell<HashMap<&'static str, Rc<Cell<bool>>>>,
     was_active: Cell<Option<bool>>,
 }
 
@@ -118,7 +120,7 @@ pub fn open(win: &Window, id: i64, confirm_stop: bool) {
     let static_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     body.append(&static_box);
     let sec_info = Section::new(&body);
-    let pg = Rc::new(Page { win: win.clone(), id, links: RefCell::new(HashMap::new()), fan_pending: RefCell::new(HashMap::new()), was_active: Cell::new(None) });
+    let pg = Rc::new(Page { win: win.clone(), id, links: RefCell::new(HashMap::new()), fan_pending: RefCell::new(HashMap::new()), fan_held: RefCell::new(HashMap::new()), was_active: Cell::new(None) });
 
     // Smart plug, maintenance and the rows to more pages don't follow the live state.
     let plug = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -844,6 +846,7 @@ fn pick_spool(pg: &Rc<Page>, ams: i64, slot: i64, slot_title: &str, material: Op
     body.set_margin_end(12);
     body.set_margin_bottom(18);
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search spools")).build();
+    widgets::said_as(&search, t("Search spools"));
     crate::ui::hint::fits(&search);
     body.append(&search);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
@@ -1038,23 +1041,22 @@ fn fans(pg: &Rc<Page>, s: &PrinterStatus, b: &gtk::Box) {
         scale.set_value(v as f64);
         scale.set_widget_name(fan);
         row.append(&scale);
-        let (pg2, value2) = (pg.clone(), value.clone());
+        scale.connect_value_changed(move |s| value.set_label(&format!("{}%", s.value().round() as i64)));
+        let pg2 = pg.clone();
         // The new value is sent once you stop moving the slider.
-        scale.connect_change_value(move |sc, _, val| {
-            let val = val.clamp(0.0, 100.0).round() as i64;
-            value2.set_label(&format!("{val}%"));
+        let held = crate::ui::slider::sends(&scale, move |val| {
+            let val = val.round() as i64;
             if let Some(old) = pg2.fan_pending.borrow_mut().remove(fan) {
                 old.remove();
             }
             let (pg3, id, w) = (pg2.clone(), pg2.id, pg2.win.clone());
-            let _ = sc;
             let src = glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
                 pg3.fan_pending.borrow_mut().remove(fan);
                 act(&w, move |api| async move { api.set_fan(id, fan, val).await });
             });
             pg2.fan_pending.borrow_mut().insert(fan, src);
-            glib::Propagation::Proceed
         });
+        pg.fan_held.borrow_mut().insert(fan, held);
         g.add(&row);
     }
     b.append(&g.root);
@@ -1082,13 +1084,10 @@ fn update_fans(pg: &Rc<Page>, holder: &gtk::Box, s: &PrinterStatus) {
             "chamber" => s.big_fan2_speed,
             _ => None,
         };
-        let pending = pg.fan_pending.borrow().contains_key(name.as_str());
+        let pending = pg.fan_pending.borrow().contains_key(name.as_str()) || pg.fan_held.borrow().get(name.as_str()).is_some_and(|h| h.get());
         if let (Some(v), false) = (v, pending) {
             if (sc.value() - v as f64).abs() >= 1.0 {
                 sc.set_value(v as f64);
-                if let Some(label) = sc.prev_sibling().and_then(|h| h.last_child()).and_then(|l| l.downcast::<gtk::Label>().ok()) {
-                    label.set_label(&format!("{v}%"));
-                }
             }
         }
     }
@@ -1669,6 +1668,7 @@ fn drying_dialog(win: &Window, id: i64, unit: &AmsUnit, tray_now: i64, can_now: 
     body.append(&th);
     let temp = gtk::Scale::with_range(gtk::Orientation::Horizontal, 45.0, max_temp as f64, 1.0);
     body.append(&temp);
+    crate::ui::slider::stays(&temp);
     let hours_l = gtk::Label::builder().css_classes(["slider-value"]).build();
     let hh = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     hh.append(&gtk::Label::builder().label(t("Duration")).xalign(0.0).hexpand(true).build());
@@ -1676,6 +1676,7 @@ fn drying_dialog(win: &Window, id: i64, unit: &AmsUnit, tray_now: i64, can_now: 
     body.append(&hh);
     let hours = gtk::Scale::with_range(gtk::Orientation::Horizontal, 1.0, 24.0, 1.0);
     body.append(&hours);
+    crate::ui::slider::stays(&hours);
     body.append(&widgets::text(&f("This AMS dries at up to {a0}°C, for 1 to 24 hours.", &[("a0", &max_temp)]), &["dim-label", "caption"]));
     // Rotating isn't possible while a slot of this AMS is loaded into the printer.
     let loaded_here = if unit.id >= 128 { tray_now == unit.id } else { tray_now < 254 && tray_now / 4 == unit.id };
@@ -1698,6 +1699,7 @@ fn drying_dialog(win: &Window, id: i64, unit: &AmsUnit, tray_now: i64, can_now: 
         dh.append(&delay_l);
         body.append(&dh);
         body.append(&delay);
+        crate::ui::slider::stays(&delay);
         body.append(&delay_note);
     }
     let start = widgets::cta(t("Start drying"), None, |_| {});

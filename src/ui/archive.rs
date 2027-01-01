@@ -242,6 +242,7 @@ impl History {
 fn history(win: &Window) -> (gtk::Widget, Rc<History>) {
     let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search prints")).margin_start(20).margin_end(20).margin_top(4).margin_bottom(4).build();
+    widgets::said_as(&search, t("Search prints"));
     crate::ui::hint::fits(&search);
     body.append(&search);
     let chips_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
