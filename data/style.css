@@ -136,7 +136,7 @@ textview.console-text, textview.console-text text { font-family: monospace; font
 .card-button > .ctrl-card { margin: 0; }
 .card-button:hover > .ctrl-card { background: color-mix(in srgb, var(--card-bg-color) 92%, var(--window-fg-color)); }
 .thumb { border-radius: 14px; background: var(--ctrl-raised); }
-.meta { font-size: 9pt; color: var(--ctrl-muted); }
+.meta { font-size: 9pt; font-weight: 400; color: var(--ctrl-muted); }
 .meta.ink { color: var(--window-fg-color); }
 .status-dot.dot-accent-text { background: var(--ctrl-accent-text); }
 .status-dot.dot-warning-text { background: var(--ctrl-warning); }

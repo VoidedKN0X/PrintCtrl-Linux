@@ -1000,7 +1000,7 @@ fn view_photo(win: &Window, api: &Api, id: i64, name: &str, reload: Rc<dyn Fn()>
     let del = widgets::pill(t("Delete photo"), Some("user-trash-symbolic"), "destructive-action", |_| {});
     del.set_halign(gtk::Align::Center);
     body.append(&del);
-    let d = widgets::sheet(t("Show the photo larger"), &body);
+    let d = widgets::sheet(t("Photo"), &body);
     let (d2, w, n) = (d.clone(), win.clone(), name.to_string());
     del.connect_clicked(move |_| {
         d2.close();

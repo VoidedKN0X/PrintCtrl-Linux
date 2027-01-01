@@ -207,6 +207,35 @@ impl Browser {
             }
         });
     }
+    /// Back on this page: asks again for what it shows, since no live messages came while another page lay over it
+    /// (a spool edited, archived or deleted there). Nothing is drawn when nothing changed.
+    fn again(self: &Rc<Self>) {
+        if self.loading.get() || self.total.get() < 0 {
+            return;
+        }
+        let n = self.items.borrow().len();
+        if n == 0 {
+            return self.refresh();
+        }
+        let Some(api) = api::client(Kind::Spoolman) else { return };
+        let (me, generation) = (self.clone(), self.generation.get());
+        let sort = SORTS.iter().find(|s| s.0 == self.sort.borrow().as_str()).map(|s| s.1).unwrap_or(SORTS[0].1).to_string();
+        let (archived, material, location, q) = (self.archived.get(), self.material.borrow().clone(), self.location.borrow().clone(), self.query.borrow().clone());
+        rt::spawn_local(async move {
+            let r = rt::run(async move { api.spools(0, n.max(50) as i64, &sort, archived, material.as_deref(), location.as_deref(), Some(&q)).await }).await;
+            // (Another filter meanwhile, or more of the list came: that answer counts.)
+            if let Ok((page, total)) = r
+                && me.generation.get() == generation
+                && me.items.borrow().len() == n
+                && !me.loading.get()
+                && *me.items.borrow() != page
+            {
+                me.total.set(if page.is_empty() { 0 } else { total });
+                me.items.replace(page);
+                me.render();
+            }
+        });
+    }
     /// Nothing came: the message in place of the list, or below what is there already.
     fn failed(self: &Rc<Self>, e: api::ApiError) {
         self.more.set_visible(false);
@@ -390,8 +419,11 @@ pub fn tab(win: &Window, header: &adw::HeaderBar) -> gtk::Widget {
     // Live weights while the tab is on screen.
     let guard: Rc<RefCell<Option<rt::TaskGuard>>> = Rc::new(RefCell::new(None));
     {
-        let (b2, g) = (b.clone(), guard.clone());
+        let (b2, g, first) = (b.clone(), guard.clone(), Cell::new(true));
         body.connect_map(move |_| {
+            if !first.replace(false) {
+                b2.again();
+            }
             if let Some(api) = api::client(Kind::Spoolman) {
                 let b3 = b2.clone();
                 g.replace(Some(watch_spools(&api, move |k, s| b3.apply(&k, s))));

@@ -50,7 +50,9 @@ pub fn schedule_dialog(win: &Window, title: &str, on: impl Fn(i64) + 'static) {
     let minute = gtk::SpinButton::with_range(0.0, 59.0, 5.0);
     minute.set_value(0.0);
     minute.set_orientation(gtk::Orientation::Vertical);
-    for s in [&hour, &minute] {
+    for (s, max) in [(&hour, 23.0), (&minute, 59.0)] {
+        // A text that is no number of a clock leaves the time as it is (GTK made 0 of it).
+        s.connect_input(move |s| Some(Ok(s.text().trim().parse::<f64>().ok().filter(|v| (0.0..=max).contains(v)).map_or(s.value(), f64::round))));
         s.connect_output(|s| {
             s.set_text(&format!("{:02}", s.value() as i64));
             glib::Propagation::Stop
