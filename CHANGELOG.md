@@ -4,6 +4,17 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.37 (2027-01-01)
+
+**Fixed:** **The price of a spool stays exact.** The price per kg is shown with two decimals, and changing something else of a spool saved it rounded like that. Now the price is only sent when you change it.
+
+- A search or filter in the archive that finds nothing says "No prints match" instead of "No prints yet" or an empty page.
+- The fingerprint of a certificate is shown in groups of four, so that it's easier to compare.
+- In a window of 360 pixels wide with the largest text, the right edge of the tabs is no longer cut off.
+- Long messages are no longer cut off at the top and bottom in a narrow window or with very large text.
+
+Tested on a PC in the phone's system against a stand-in that follows Bambuddy's published source, not with a real Bambuddy or printer.
+
 ## v1.0.36 (2027-01-01)
 
 **The list of spools is up to date when you come back to it.** After you edited, archived or deleted a spool on its own page, the list asks the server again and keeps its place. Before, it could still show the old state.
