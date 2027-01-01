@@ -90,5 +90,6 @@
 "PrintCtrl has no analytics or tracking. It only talks to your own Bambuddy and Spoolman servers. With push through ntfy on, it also connects to the ntfy server you chose.": "PrintCtrl ne contient ni statistiques ni pistage. Il ne communique qu'avec vos propres serveurs Bambuddy et Spoolman. Si le push via ntfy est activé, l'app se connecte aussi au serveur ntfy que vous avez choisi.",
 "Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
 "Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé.",
-"Sign in again": "Se reconnecter"
+"Sign in again": "Se reconnecter",
+"No prints match": "Aucune impression ne correspond"
 }

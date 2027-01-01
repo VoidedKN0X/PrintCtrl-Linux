@@ -267,7 +267,9 @@ pub fn large_text() -> bool {
 
 /// Big tab title ("Movies").
 pub fn tab_title(text: &str) -> gtk::Label {
-    gtk::Label::builder().label(text).xalign(0.0).css_classes(["tab-title"]).build()
+    let l = gtk::Label::builder().label(text).xalign(0.0).css_classes(["tab-title"]).build();
+    crate::ui::fit::number(&l, 0);
+    l
 }
 
 /// Mono, upper-case section label in the muted colour.
@@ -705,6 +707,18 @@ pub fn wordmark() -> gtk::Box {
     b.append(&gtk::Label::new(Some("PRINT")));
     b.append(&gtk::Label::builder().label("/").css_classes(["accent-text"]).build());
     b.append(&gtk::Label::new(Some("CTRL")));
+    // Smaller where large text and the buttons beside it would leave no room for it in a narrow window.
+    crate::ui::fit::when_sized(&b, |b, width| {
+        let small = gtk::pango::AttrList::new();
+        if width < 385 && large_text() {
+            small.insert(gtk::pango::AttrFloat::new_scale(0.8));
+        }
+        let mut c = b.first_child().and_downcast::<gtk::Label>();
+        while let Some(l) = c {
+            l.set_attributes(Some(&small));
+            c = l.next_sibling().and_downcast();
+        }
+    });
     b
 }
 

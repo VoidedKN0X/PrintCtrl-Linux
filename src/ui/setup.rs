@@ -480,7 +480,7 @@ pub fn trust_dialog(win: &Window, cert: &tls::CertInfo, on: impl Fn(bool) + 'sta
     let d = adw::AlertDialog::new(Some(t("Trust this certificate?")), None);
     let b = gtk::Box::new(gtk::Orientation::Vertical, 10);
     b.append(&widgets::text(&f("{a0} uses a certificate this phone doesn't trust, such as a self-signed one. Only trust it if this fingerprint matches the one on your server:", &[("a0", &cert.host)]), &[]));
-    b.append(&gtk::Label::builder().label(tls::pretty(&cert.sha256)).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).selectable(true).xalign(0.0).css_classes(["fingerprint"]).build());
+    b.append(&gtk::Label::builder().label(tls::pretty(&cert.sha256)).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).xalign(0.0).css_classes(["fingerprint"]).build());
     b.append(&widgets::text(&f("Issued to {a0}. PrintCtrl will accept this exact certificate for this address only.", &[("a0", &cert.subject)]), &["dim-label", "caption"]));
     d.set_extra_child(Some(&b));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", t("Trust"))]);

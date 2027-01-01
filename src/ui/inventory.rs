@@ -564,7 +564,8 @@ fn edit_dialog(win: &Window, s: &InventorySpool, via: bool, reload: Rc<dyn Fn()>
     crate::ui::hint::fits(&color);
     let location = adw::EntryRow::builder().title(t("Location")).text(s.storage_location.clone().unwrap_or_default()).build();
     crate::ui::hint::fits(&location);
-    let cost = adw::EntryRow::builder().title(t("Price per kg")).text(s.cost_per_kg.map(|c| format!("{c:.2}")).unwrap_or_default()).build();
+    let price = s.cost_per_kg.map(|c| format!("{c:.2}")).unwrap_or_default();
+    let cost = adw::EntryRow::builder().title(t("Price per kg")).text(&price).build();
     crate::ui::hint::fits(&cost);
     let note = adw::EntryRow::builder().title(t("Note")).text(s.note.clone().unwrap_or_default()).build();
     crate::ui::hint::fits(&note);
@@ -605,11 +606,14 @@ fn edit_dialog(win: &Window, s: &InventorySpool, via: bool, reload: Rc<dyn Fn()>
             "storage_location": text(location.text().chars().take(255).collect()),
             "note": text(note.text().chars().take(1000).collect()),
         });
-        match cost.text().trim().replace(',', ".").parse::<f64>() {
-            Ok(c) => b["cost_per_kg"] = json!(c),
-            Err(_) => {
-                if !via {
-                    b["cost_per_kg"] = Value::Null;
+        // (Shown with two decimals, and the server may have more: it only goes along when it was changed.)
+        if cost.text().trim() != price {
+            match cost.text().trim().replace(',', ".").parse::<f64>() {
+                Ok(c) => b["cost_per_kg"] = json!(c),
+                Err(_) => {
+                    if !via {
+                        b["cost_per_kg"] = Value::Null;
+                    }
                 }
             }
         }

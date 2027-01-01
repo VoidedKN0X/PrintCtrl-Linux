@@ -219,8 +219,13 @@ impl History {
             .filter(|a| self.printer.get().is_none_or(|p| a.printer_id == Some(p)))
             .filter(|a| !self.favorites.get() || a.is_favorite)
             .collect();
-        if items.is_empty() && self.end.get() {
-            self.list.append(&widgets::empty("document-open-recent-symbolic", t("No prints yet"), Some(t("Prints Bambuddy records show up here."))));
+        if shown.is_empty() && self.end.get() {
+            let narrowed = self.query.borrow().chars().count() >= 2 || self.outcome.get().is_some() || self.printer.get().is_some() || self.favorites.get();
+            self.list.append(&if narrowed {
+                widgets::empty("document-open-recent-symbolic", t("No prints match"), Some(t("Try another search or filter.")))
+            } else {
+                widgets::empty("document-open-recent-symbolic", t("No prints yet"), Some(t("Prints Bambuddy records show up here.")))
+            });
         }
         for a in &shown {
             self.list.append(&archive_row(&self.win, &api, a, &printers));
