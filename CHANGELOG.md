@@ -4,6 +4,18 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.36 (2027-01-01)
+
+**The list of spools is up to date when you come back to it.** After you edited, archived or deleted a spool on its own page, the list asks the server again and keeps its place. Before, it could still show the old state.
+
+**Typing a time in the print queue.** A text that is no time leaves the time as it was; before, it became 0.
+
+**Smaller things.** A photo of a print opens under the title "Photo", and the small lines below a name are no longer drawn bold inside some buttons.
+
+**Settings saved for the first time are always kept.** Rarely, a file that was read at the very moment it was first saved counted as unreadable until the next start. That was found in a test, never seen in the app.
+
+Seen on a PC with the phone's system: a list of 108 spools, scrolled far down, a spool opened and one deleted; 24 pages in German and French on a screen of 360 points, also with larger text; starting with the app lock's file cut short, missing and damaged: PrintCtrl stayed locked; the saved server is still there after the update; 400 starts, half of them on one processor core and half of them with the app lock on. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts. Not seen on the phone itself: the list of spools.
+
 ## v1.0.35 (2026-12-31)
 
 **Fixed:** **Timelapses of a simple kind no longer stop at a jump.** On the Fairphone 6, in 1.0.34, the picture of a small video of the kind many chat apps make stood still for good after a jump, without a message, because the phone's video decoder can't take a jump there. The processor plays them now. If the phone's decoder fails in any other timelapse, the app goes on by itself at the same place without it, and says "Couldn't load this" when that fails too. A timelapse that arrived broken is fetched again the next time, instead of staying broken.

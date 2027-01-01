@@ -86,6 +86,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.36" date="2027-01-01">
+      <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.36</url>
+    </release>
     <release version="1.0.35" date="2026-12-31">
       <description>
         <p>Timelapses of a simple kind no longer stop at a jump. On the Fairphone 6, in 1.0.34, the picture of a small video of the kind many chat apps make stood still for good after a jump, without a message, because the phone's video decoder can't take a jump there. The processor plays them now. If the phone's decoder fails in any other timelapse, the app goes on by itself at the same place without it, and says "Couldn't load this" when that fails too. A timelapse that arrived broken is fetched again the next time, instead of staying broken.</p>
