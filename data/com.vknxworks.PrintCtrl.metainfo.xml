@@ -86,6 +86,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.38" date="2027-01-01">
+      <url type="details">https://github.com/VoidedKN0X/PrintCtrl-Linux/releases/tag/v1.0.38</url>
+    </release>
     <release version="1.0.37" date="2027-01-01">
       <description>
         <p>The price of a spool stays exact. The price per kg is shown with two decimals, and changing something else of a spool saved it rounded like that. Now the price is only sent when you change it.</p>

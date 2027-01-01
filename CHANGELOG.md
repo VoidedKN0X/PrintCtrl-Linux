@@ -4,6 +4,21 @@ What changed in each release of PrintCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.PrintCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.38 (2027-01-02)
+
+**Fixed**
+
+- With the phone on its side and the keyboard open there is only a low strip left for the app. The field you type in now stays in sight there in more cases, also with very large text
+- Fans: a finger that goes up or down over the slider scrolls the page. Before, the printer got a new speed from it. The sliders for drying and the delay do the same
+- A page can be scrolled with a finger that starts on a text that can be marked, such as a serial number
+- The search fields have a name for screen readers
+- Start time of a print: a number that can't be is now marked, and the app says what it can be. Before, the old number was kept without a word
+- A finger that goes up or down over a number field scrolls the page and leaves the number alone. A tap on the field opens the on-screen keyboard
+- When an ntfy server sends the app on to another server, that one is no longer told the address the app came from
+- A newer library for the connection with the phone's keyring, where the app keeps its keys
+
+Tested on a PC with the phone's system and a made-up printer: all pages, a fan set by tap and by drag, a finger that scrolls past it, right and wrong start times; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.37 with a PIN, a wrong and the right PIN, five starts while locked. Not tried: a real printer.
+
 ## v1.0.37 (2027-01-01)
 
 **Fixed:** **The price of a spool stays exact.** The price per kg is shown with two decimals, and changing something else of a spool saved it rounded like that. Now the price is only sent when you change it.
